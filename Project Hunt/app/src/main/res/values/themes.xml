@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TideCastFishing" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#071923</item>
+        <item name="android:navigationBarColor">#071923</item>
+    </style>
+</resources>
