@@ -9,6 +9,7 @@ import com.meenavan.tidecast.data.GearCategory
 import com.meenavan.tidecast.data.GearItem
 import com.meenavan.tidecast.data.GeocodingPlace
 import com.meenavan.tidecast.data.OpenMeteoClient
+import com.meenavan.tidecast.data.ReelLineSetup
 import com.meenavan.tidecast.data.SpotCategory
 import com.meenavan.tidecast.data.SpotForecastResult
 import com.meenavan.tidecast.data.SpotsRepository
@@ -35,7 +36,10 @@ data class MainUiState(
     val searchResults: List<GeocodingPlace> = emptyList(),
     val searchError: String? = null,
     val statusBanner: String? = null,
-    val gearItems: List<GearItem> = emptyList()
+    val gearItems: List<GearItem> = emptyList(),
+    val reelSetups: List<ReelLineSetup> = emptyList(),
+    val oceanSoundEnabled: Boolean = true,
+    val lastCrashTrace: String? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -52,13 +56,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val initialSpot = spots.find { it.id == lastId } ?: spots.first()
         val lang = repo.loadLanguage()
         val gear = repo.loadGearItems()
+        val setups = repo.loadReelSetups()
+        val soundOn = repo.loadOceanSoundEnabled()
+        val crash = repo.readAndClearLastCrash()
 
         _uiState.update {
             it.copy(
-                language = lang,
+                language = AppLanguage.ENGLISH, // English-only as requested
                 savedSpots = spots,
                 selectedSpot = initialSpot,
-                gearItems = gear
+                gearItems = gear,
+                reelSetups = setups,
+                oceanSoundEnabled = soundOn,
+                lastCrashTrace = crash
             )
         }
         loadForecast(initialSpot)
@@ -102,7 +112,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         longitude: Double,
         region: String = "Saved",
         category: SpotCategory = SpotCategory.BEACH,
-        notes: String = ""
+        notes: String = "",
+        fishCaught: String = ""
     ) {
         val cleanName = name.trim().ifBlank { "Spot %.3f, %.3f".format(latitude, longitude) }
         val newSpot = FishingSpot(
@@ -113,7 +124,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             longitude = longitude,
             region = region,
             category = category,
-            notes = notes.trim()
+            notes = notes.trim(),
+            fishCaught = fishCaught.trim()
         )
         val updated = listOf(newSpot) + _uiState.value.savedSpots
         repo.saveSpots(updated)
@@ -133,8 +145,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadForecast(newSpot)
     }
 
+    fun updateSpotNotes(spotId: String, fishCaught: String, notes: String) {
+        val updated = _uiState.value.savedSpots.map { spot ->
+            if (spot.id == spotId) {
+                spot.copy(
+                    fishCaught = fishCaught.trim(),
+                    notes = notes.trim()
+                )
+            } else spot
+        }
+        repo.saveSpots(updated)
+        val nextSelected = updated.find { it.id == _uiState.value.selectedSpot?.id } ?: _uiState.value.selectedSpot
+        _uiState.update {
+            it.copy(
+                savedSpots = updated,
+                selectedSpot = nextSelected,
+                statusBanner = tr(it.language, "மீன் குறிப்புகள் சேமிக்கப்பட்டது!", "Saved fish notes updated!")
+            )
+        }
+    }
+
     fun clearStatusBanner() {
         _uiState.update { it.copy(statusBanner = null) }
+    }
+
+    fun clearLastCrash() {
+        _uiState.update { it.copy(lastCrashTrace = null) }
     }
 
     fun toggleGearItem(itemId: String) {
@@ -172,6 +208,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(gearItems = updated) }
     }
 
+    fun addReelSetup(name: String, reelSpec: String, lineSpec: String, notes: String) {
+        val cleanName = name.trim().ifBlank { "My Setup" }
+        val newSetup = ReelLineSetup(
+            id = UUID.randomUUID().toString(),
+            name = cleanName,
+            reelSpec = reelSpec.trim(),
+            lineSpec = lineSpec.trim(),
+            notes = notes.trim()
+        )
+        val updated = listOf(newSetup) + _uiState.value.reelSetups
+        repo.saveReelSetups(updated)
+        _uiState.update {
+            it.copy(
+                reelSetups = updated,
+                statusBanner = tr(it.language, "ரீல் & லைன் குறிப்பு சேமிக்கப்பட்டது!", "Saved Reel & Line setup!")
+            )
+        }
+    }
+
+    fun deleteReelSetup(setupId: String) {
+        val updated = _uiState.value.reelSetups.filterNot { it.id == setupId }
+        repo.saveReelSetups(updated)
+        _uiState.update { it.copy(reelSetups = updated) }
+    }
+
+    fun toggleOceanSound() {
+        val next = !_uiState.value.oceanSoundEnabled
+        repo.saveOceanSoundEnabled(next)
+        _uiState.update { it.copy(oceanSoundEnabled = next) }
+    }
+
+    fun exportBackupJson(): String = repo.exportBackupJson()
+
+    fun importBackupJson(rawJson: String) {
+        repo.importBackupJson(rawJson)
+            .onSuccess { backup ->
+                val spots = repo.loadSavedSpots()
+                val nextSpot = spots.firstOrNull()
+                _uiState.update {
+                    it.copy(
+                        savedSpots = spots,
+                        selectedSpot = nextSpot,
+                        gearItems = repo.loadGearItems(),
+                        reelSetups = repo.loadReelSetups(),
+                        oceanSoundEnabled = repo.loadOceanSoundEnabled(),
+                        statusBanner = "Imported ${backup.savedSpots.size} spots & ${backup.reelSetups.size} setups!"
+                    )
+                }
+                if (nextSpot != null) loadForecast(nextSpot)
+            }
+            .onFailure {
+                _uiState.update {
+                    it.copy(statusBanner = "Invalid backup file. Please choose a Find Fish JSON backup.")
+                }
+            }
+    }
+
     fun deleteSpot(spotId: String) {
         val current = _uiState.value.savedSpots
         if (current.size <= 1) return // keep at least one spot
@@ -207,22 +300,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun searchPlaces(query: String) {
-        if (query.trim().length < 2) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) {
             _uiState.update { it.copy(searchResults = emptyList(), searchError = null) }
             return
         }
+        // Always match local Pondicherry -> Cuddalore beaches + saved spots first for instant beach search
+        val qLower = trimmed.lowercase()
+        val localMatches = (_uiState.value.savedSpots + com.meenavan.tidecast.data.DefaultSpots.presetSpots)
+            .distinctBy { it.name.lowercase() }
+            .filter {
+                it.name.lowercase().contains(qLower) ||
+                    it.nameTa.lowercase().contains(qLower) ||
+                    it.region.lowercase().contains(qLower)
+            }
+            .map {
+                GeocodingPlace(
+                    name = it.name,
+                    admin1 = it.region,
+                    country = "India (Local Beach)",
+                    latitude = it.latitude,
+                    longitude = it.longitude
+                )
+            }
+
+        // Show local matches immediately while online geocoding loads
+        _uiState.update { it.copy(isSearchingPlaces = true, searchResults = localMatches, searchError = null) }
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isSearchingPlaces = true, searchError = null) }
-            runCatching { api.searchPlaces(query) }
-                .onSuccess { results ->
-                    _uiState.update { it.copy(isSearchingPlaces = false, searchResults = results) }
+            runCatching { api.searchPlaces(trimmed) }
+                .onSuccess { remote ->
+                    val merged = (localMatches + remote).distinctBy {
+                        "${"%.2f".format(it.latitude)}_${"%.2f".format(it.longitude)}"
+                    }
+                    _uiState.update { it.copy(isSearchingPlaces = false, searchResults = merged) }
                 }
                 .onFailure { err ->
                     _uiState.update {
                         it.copy(
                             isSearchingPlaces = false,
-                            searchResults = emptyList(),
-                            searchError = err.message ?: "Search failed"
+                            searchResults = localMatches,
+                            searchError = if (localMatches.isEmpty()) err.message ?: "Search failed" else null
                         )
                     }
                 }

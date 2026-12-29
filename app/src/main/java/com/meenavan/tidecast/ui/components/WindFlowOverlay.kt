@@ -17,10 +17,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.meenavan.tidecast.ui.theme.AmberMid
-import com.meenavan.tidecast.ui.theme.CoralWarn
-import com.meenavan.tidecast.ui.theme.CyanBright
-import com.meenavan.tidecast.ui.theme.TealGlow
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -33,10 +29,30 @@ private data class WindParticle(
 )
 
 /**
+ * 4-tier color coding for wind speed on the satellite map:
+ * - Light (< 12 km/h): Cyan/Green (#22D3EE)
+ * - Normal (12–21 km/h): Yellow/Gold (#FACC15)
+ * - High (22–31 km/h): Orange (#FB923C)
+ * - Heavy (32+ km/h): Bright Red (#EF4444)
+ */
+fun windSpeedColor(windSpeedKmh: Double): Color = when {
+    windSpeedKmh >= 32.0 -> Color(0xFFEF4444)
+    windSpeedKmh >= 22.0 -> Color(0xFFFB923C)
+    windSpeedKmh >= 12.0 -> Color(0xFFFACC15)
+    else -> Color(0xFF22D3EE)
+}
+
+fun windSpeedTierLabel(windSpeedKmh: Double, isTamil: Boolean): String = when {
+    windSpeedKmh >= 32.0 -> if (isTamil) "கடும் காற்று (Heavy)" else "Heavy"
+    windSpeedKmh >= 22.0 -> if (isTamil) "அதிக காற்று (High)" else "High"
+    windSpeedKmh >= 12.0 -> if (isTamil) "சாதாரண காற்று (Normal)" else "Normal"
+    else -> if (isTamil) "லேசான காற்று (Light)" else "Light"
+}
+
+/**
  * Animated directional wind arrow overlay rendered above the satellite map.
- *
- * Meteorological convention: `windFromDegrees` is the compass bearing the wind
- * blows FROM (0° = North, 90° = East). Arrows travel TOWARD `windFromDegrees + 180°`.
+ * Meteorological convention: `windFromDegrees` is the bearing wind blows FROM;
+ * arrows flow TOWARD `(windFromDegrees + 180°) % 360`.
  */
 @Composable
 fun WindFlowOverlay(
@@ -44,25 +60,30 @@ fun WindFlowOverlay(
     windSpeedKmh: Double,
     modifier: Modifier = Modifier
 ) {
-    // Convert meteorological "from" bearing to screen travel vector (x right, y down)
     val toBearingRad = Math.toRadians(((windFromDegrees + 180.0) % 360.0) - 90.0)
     val dx = cos(toBearingRad).toFloat()
     val dy = sin(toBearingRad).toFloat()
 
-    // Scale cycle duration inversely with wind speed (faster wind = brisker arrows)
+    // Scale cycle speed, arrow thickness, and length clearly with wind intensity
     val durationMs = when {
-        windSpeedKmh >= 32.0 -> 1400
-        windSpeedKmh >= 22.0 -> 2000
-        windSpeedKmh >= 12.0 -> 2800
-        else -> 3800
+        windSpeedKmh >= 32.0 -> 1250
+        windSpeedKmh >= 22.0 -> 1800
+        windSpeedKmh >= 12.0 -> 2600
+        else -> 3700
     }
-
-    val arrowColor = when {
-        windSpeedKmh >= 30.0 -> CoralWarn
-        windSpeedKmh >= 19.0 -> AmberMid
-        windSpeedKmh >= 10.0 -> TealGlow
-        else -> CyanBright
+    val strokeW = when {
+        windSpeedKmh >= 32.0 -> 5.2f
+        windSpeedKmh >= 22.0 -> 4.4f
+        windSpeedKmh >= 12.0 -> 3.6f
+        else -> 2.8f
     }
+    val baseTail = when {
+        windSpeedKmh >= 32.0 -> 54f
+        windSpeedKmh >= 22.0 -> 48f
+        windSpeedKmh >= 12.0 -> 40f
+        else -> 32f
+    }
+    val arrowColor = windSpeedColor(windSpeedKmh)
 
     val particles = remember {
         val rng = Random(42)
@@ -78,7 +99,7 @@ fun WindFlowOverlay(
                             normX = ((c + 0.5f) / gridCols + jitterX).coerceIn(0.03f, 0.97f),
                             normY = ((r + 0.5f) / gridRows + jitterY).coerceIn(0.03f, 0.97f),
                             phaseOffset = rng.nextFloat(),
-                            lengthScale = 0.78f + rng.nextFloat() * 0.48f
+                            lengthScale = 0.78f + rng.nextFloat() * 0.45f
                         )
                     )
                 }
@@ -98,16 +119,14 @@ fun WindFlowOverlay(
     )
 
     Canvas(modifier = modifier) {
-        val travelDist = 115f
-        val baseTail = 42f
-        val headSize = 11f
+        val travelDist = 120f
+        val headSize = if (windSpeedKmh >= 22.0) 13.5f else 11f
         val perpX = -dy
         val perpY = dx
 
         particles.forEach { p ->
             val t = (progress + p.phaseOffset) % 1f
-            // Smooth fade-in and fade-out along each arrow's travel path
-            val alpha = sin(t * Math.PI).toFloat().coerceIn(0f, 1f) * 0.88f
+            val alpha = sin(t * Math.PI).toFloat().coerceIn(0f, 1f) * 0.92f
             val travel = (t - 0.5f) * travelDist
 
             val centerX = p.normX * size.width + dx * travel
@@ -117,25 +136,22 @@ fun WindFlowOverlay(
             val tailStart = Offset(centerX - dx * tailLen, centerY - dy * tailLen)
             val tip = Offset(centerX + dx * (tailLen * 0.35f), centerY + dy * (tailLen * 0.35f))
 
-            // Subtle dark halo for crisp contrast over both bright land & dark ocean satellite imagery
+            // Dark outline halo for high contrast over satellite imagery
             drawLine(
-                color = Color(0xFF041017).copy(alpha = alpha * 0.55f),
+                color = Color(0xFF041017).copy(alpha = alpha * 0.65f),
                 start = tailStart,
                 end = tip,
-                strokeWidth = 6.5f,
+                strokeWidth = strokeW + 3.4f,
                 cap = StrokeCap.Round
             )
-
-            // Main flowing wind streak
             drawLine(
                 color = arrowColor.copy(alpha = alpha),
                 start = tailStart,
                 end = tip,
-                strokeWidth = 3.2f,
+                strokeWidth = strokeW,
                 cap = StrokeCap.Round
             )
 
-            // Arrowhead pointing in exact travel direction (wind blowing TOWARD)
             val leftWing = Offset(
                 tip.x - dx * headSize + perpX * (headSize * 0.65f),
                 tip.y - dy * headSize + perpY * (headSize * 0.65f)
@@ -153,13 +169,13 @@ fun WindFlowOverlay(
 
             drawPath(
                 path = headPath,
-                color = Color(0xFF041017).copy(alpha = alpha * 0.55f),
-                style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                color = Color(0xFF041017).copy(alpha = alpha * 0.65f),
+                style = Stroke(width = strokeW + 3.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
             drawPath(
                 path = headPath,
                 color = arrowColor.copy(alpha = alpha),
-                style = Stroke(width = 3.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
     }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meenavan.tidecast.data.ActivityLevel
-import com.meenavan.tidecast.data.AppLanguage
 import com.meenavan.tidecast.data.MoonDayInfo
 import com.meenavan.tidecast.domain.FishingScoreEngine
 import com.meenavan.tidecast.domain.MoonCalculator
@@ -72,38 +70,50 @@ fun MoonCalendarScreen(
 ) {
     val lang = state.language
     val ym = state.calendarMonth
-    val liveByDate = state.forecast?.days?.associateBy { it.date }.orEmpty()
-
-    val monthSummaries = remember(ym, liveByDate) {
-        MoonCalculator.calculateMonth(ym.year, ym.monthValue).map { moon ->
-            val live = liveByDate[moon.date]
-            val finalScore = live?.fishingScore ?: moon.moonActivityScore
-            CalendarDaySummary(
-                date = moon.date,
-                moon = moon,
-                score = finalScore,
-                level = FishingScoreEngine.toActivityLevel(finalScore),
-                hasLiveForecast = live != null
-            )
-        }
+    val forecastDays = state.forecast?.days
+    val liveByDate = remember(forecastDays) {
+        forecastDays?.associateBy { it.date }.orEmpty()
     }
 
+    val monthSummaries = remember(ym, liveByDate) {
+        runCatching {
+            MoonCalculator.calculateMonth(ym.year, ym.monthValue).map { moon ->
+                val live = liveByDate[moon.date]
+                val finalScore = live?.fishingScore ?: moon.moonActivityScore
+                CalendarDaySummary(
+                    date = moon.date,
+                    moon = moon,
+                    score = finalScore,
+                    level = FishingScoreEngine.toActivityLevel(finalScore),
+                    hasLiveForecast = live != null
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    if (monthSummaries.isEmpty()) return
+
+    val today = remember { LocalDate.now() }
     val selectedSummary = monthSummaries.find { it.date == state.selectedDate }
-        ?: monthSummaries.find { it.date == LocalDate.now() }
-        ?: monthSummaries.first()
+        ?: monthSummaries.find { it.date == today }
+        ?: monthSummaries.firstOrNull()
+        ?: return
 
     val bestDays = remember(monthSummaries) {
         monthSummaries.sortedByDescending { it.score }.take(6)
     }
 
     val firstDayOffset = (ym.atDay(1).dayOfWeek.value % 7) // Sunday = 0
+    val monthHeader = remember(ym) {
+        ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Month Header + Calendar Grid
+        // Month Header + Crash-safe Fixed-Height Calendar Grid
         item {
             InfoCard {
                 Row(
@@ -115,7 +125,7 @@ fun MoonCalendarScreen(
                         Icon(Icons.Default.ChevronLeft, contentDescription = "Previous Month", tint = TextPrimary)
                     }
                     Text(
-                        ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)),
+                        monthHeader,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
@@ -127,7 +137,6 @@ fun MoonCalendarScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Weekday headers
                 val weekdays = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
                 Row(modifier = Modifier.fillMaxWidth()) {
                     weekdays.forEach { d ->
@@ -143,10 +152,9 @@ fun MoonCalendarScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Calendar cells
                 val totalSlots = firstDayOffset + monthSummaries.size
                 val rows = (totalSlots + 6) / 7
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (r in 0 until rows) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -163,7 +171,7 @@ fun MoonCalendarScreen(
                                         verticalArrangement = Arrangement.Center,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .aspectRatio(0.86f)
+                                            .height(54.dp)
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(if (isSelected) OceanCardElevated else OceanCard)
                                             .border(
@@ -176,9 +184,10 @@ fun MoonCalendarScreen(
                                     ) {
                                         Text(
                                             "${item.date.dayOfMonth}",
-                                            color = if (item.date == LocalDate.now()) MoonGold else TextPrimary,
+                                            color = if (item.date == today) MoonGold else TextPrimary,
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
                                         )
                                         MoonPhaseCanvas(
                                             phaseFraction = item.moon.phaseFraction,
@@ -193,7 +202,7 @@ fun MoonCalendarScreen(
                                         )
                                     }
                                 } else {
-                                    Spacer(modifier = Modifier.weight(1f))
+                                    Spacer(modifier = Modifier.weight(1f).height(54.dp))
                                 }
                             }
                         }
@@ -206,30 +215,29 @@ fun MoonCalendarScreen(
         item {
             val moon = selectedSummary.moon
             val scoreColor = activityColor(selectedSummary.level)
+            val dateFormatted = remember(selectedSummary.date) {
+                selectedSummary.date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH))
+            }
             InfoCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MoonPhaseCanvas(phaseFraction = moon.phaseFraction, modifier = Modifier.size(58.dp))
-                    Spacer(modifier = Modifier.width(14.dp))
+                    MoonPhaseCanvas(phaseFraction = moon.phaseFraction, modifier = Modifier.size(54.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            selectedSummary.date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)),
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
+                        Text(dateFormatted, color = TextSecondary, fontSize = 12.sp)
                         Text(
                             tr(lang, moon.phaseType.nameTa, moon.phaseType.nameEn),
                             color = TextPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            fontSize = 16.sp
                         )
                         Text(
                             tr(
                                 lang,
-                                "வெளிச்சம்: ${moon.illuminationPercent}% • சந்திர வயது: %.1f நாட்கள்".format(moon.lunarAgeDays),
-                                "Illumination: ${moon.illuminationPercent}% • Age: %.1f days".format(moon.lunarAgeDays)
+                                "வெளிச்சம்: ${moon.illuminationPercent}% • வயது: ${String.format(Locale.US, "%.1f", moon.lunarAgeDays)} நாட்கள்",
+                                "Illumination: ${moon.illuminationPercent}% • Age: ${String.format(Locale.US, "%.1f", moon.lunarAgeDays)} days"
                             ),
                             color = TextMuted,
                             fontSize = 11.sp
@@ -277,7 +285,7 @@ fun MoonCalendarScreen(
             )
         }
 
-        items(bestDays) { item ->
+        items(bestDays, key = { it.date.toString() }) { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

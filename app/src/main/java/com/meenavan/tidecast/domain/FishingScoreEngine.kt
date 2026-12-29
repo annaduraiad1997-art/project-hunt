@@ -253,4 +253,97 @@ object FishingScoreEngine {
         }
         return "%d:%02d %s".format(h12, m, amPm)
     }
+
+    /**
+     * Computes best 2.5-hour window for both Surf Fishing and Bait Fishing on a given day.
+     */
+    fun computeStyleWindows(day: DayFishingForecast): StyleBestWindows {
+        val hourly = day.hourly.sortedBy { it.time }
+        if (hourly.size < 4) {
+            return StyleBestWindows(
+                surfTimeRange = "5:30 AM – 8:00 AM",
+                surfScore = day.fishingScore,
+                surfTipEn = "Dawn window with moderate swell",
+                surfTipTa = "அதிகாலை நேரம் — சர்ஃப் ஃபிஷிங்கிற்கு சிறந்தது",
+                baitTimeRange = "6:00 PM – 8:30 PM",
+                baitScore = day.fishingScore,
+                baitTipEn = "Calm evening transition",
+                baitTipTa = "மாலை நேர அமைதி — பைட் ஃபிஷிங்கிற்கு சிறந்தது"
+            )
+        }
+
+        val dawnHours = setOf(5, 6, 7)
+        val duskHours = setOf(17, 18, 19)
+
+        // Surf fishing favors incoming/moving water, light-moderate breeze (6-20 km/h), manageable surf (0.3-1.2m), dawn/dusk
+        var bestSurfHour = 6
+        var bestSurfScore = -1
+        // Bait fishing favors calmer wind (<16 km/h), steady/falling water, Solunar major/minor windows
+        var bestBaitHour = 18
+        var bestBaitScore = -1
+
+        val majorStarts = day.moon.majorWindows.map { it.startHour }
+        val minorStarts = day.moon.minorWindows.map { it.startHour }
+
+        for (i in hourly.indices) {
+            val h = hourly[i]
+            val hr = h.time.hour
+            val wind = h.windSpeedKmh ?: 12.0
+            val wave = h.waveHeightMeters ?: 0.7
+            val nextLevel = hourly.getOrNull(i + 1)?.seaLevelMeters
+            val prevLevel = hourly.getOrNull(i - 1)?.seaLevelMeters
+            val slope = if (nextLevel != null && prevLevel != null) nextLevel - prevLevel else 0.0
+
+            var surf = 62
+            if (hr in dawnHours || hr in duskHours) surf += 16
+            if (slope > 0.03) surf += 14 // rising tide pushes baitfish into surf zone!
+            if (wind in 6.0..20.0) surf += 8 else if (wind > 28.0) surf -= 22
+            if (wave in 0.35..1.15) surf += 8 else if (wave > 1.7) surf -= 20
+            if (day.moon.majorWindows.any { hr.toDouble() in it.startHour..it.endHour }) surf += 7
+            surf = surf.coerceIn(30, 99)
+
+            var bait = 60
+            if (hr in dawnHours || hr in duskHours) bait += 12
+            if (abs(slope) in 0.02..0.14) bait += 12 // gentle moving water keeps scent trail active
+            if (wind <= 14.0) bait += 14 else if (wind <= 22.0) bait += 4 else bait -= 20
+            if (wave <= 0.9) bait += 8 else if (wave > 1.5) bait -= 18
+            if (majorStarts.any { abs(hr - it) <= 2.0 }) bait += 12
+            else if (minorStarts.any { abs(hr - it) <= 1.5 }) bait += 6
+            bait = bait.coerceIn(30, 99)
+
+            if (surf > bestSurfScore) {
+                bestSurfScore = surf
+                bestSurfHour = hr
+            }
+            if (bait > bestBaitScore) {
+                bestBaitScore = bait
+                bestBaitHour = hr
+            }
+        }
+
+        val surfEnd = (bestSurfHour + 2.5).coerceAtMost(23.5)
+        val baitEnd = (bestBaitHour + 2.5).coerceAtMost(23.5)
+
+        return StyleBestWindows(
+            surfTimeRange = "${formatHourDecimal(bestSurfHour.toDouble())} – ${formatHourDecimal(surfEnd)}",
+            surfScore = bestSurfScore,
+            surfTipEn = "Rising tide & active surf zone",
+            surfTipTa = "ஏறும் அலை & சர்ஃப் மீன் இயக்கம் அதிகம்",
+            baitTimeRange = "${formatHourDecimal(bestBaitHour.toDouble())} – ${formatHourDecimal(baitEnd)}",
+            baitScore = bestBaitScore,
+            baitTipEn = "Calmer wind & strong scent drift",
+            baitTipTa = "குறைந்த காற்று & பைட் ஃபிஷிங்கிற்கு ஏற்ற நேரம்"
+        )
+    }
 }
+
+data class StyleBestWindows(
+    val surfTimeRange: String,
+    val surfScore: Int,
+    val surfTipEn: String,
+    val surfTipTa: String,
+    val baitTimeRange: String,
+    val baitScore: Int,
+    val baitTipEn: String,
+    val baitTipTa: String
+)

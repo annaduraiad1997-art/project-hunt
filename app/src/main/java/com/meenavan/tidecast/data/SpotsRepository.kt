@@ -7,67 +7,121 @@ import kotlinx.serialization.json.Json
 object DefaultSpots {
     val presetSpots = listOf(
         FishingSpot(
-            id = "chennai_marina",
-            name = "Marina Beach, Chennai",
-            nameTa = "மெரினா கடற்கரை, சென்னை",
-            latitude = 13.0500,
-            longitude = 80.2824,
-            region = "Tamil Nadu",
+            id = "pondy_rock_beach",
+            name = "Rock Beach, Pondicherry",
+            nameTa = "ராக் பீச், பாண்டிச்சேரி",
+            latitude = 11.9338,
+            longitude = 79.8355,
+            region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
-            id = "kasimedu",
-            name = "Kasimedu Harbour",
-            nameTa = "காசிமேடு துறைமுகம்",
-            latitude = 13.1286,
-            longitude = 80.2981,
-            region = "Chennai",
+            id = "pondy_serenity_beach",
+            name = "Serenity Beach",
+            nameTa = "செரினிட்டி பீச்",
+            latitude = 11.9722,
+            longitude = 79.8453,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "kalapet_beach",
+            name = "Kalapet Beach, Pondicherry",
+            nameTa = "காலாப்பேட் பீச், பாண்டிச்சேரி",
+            latitude = 12.0320,
+            longitude = 79.8595,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "auroville_beach",
+            name = "Auroville Beach",
+            nameTa = "ஆரோவில் பீச்",
+            latitude = 11.9885,
+            longitude = 79.8520,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "kottakuppam_coast",
+            name = "Kottakuppam Coast",
+            nameTa = "கோட்டக்குப்பம் கடற்கரை",
+            latitude = 11.9765,
+            longitude = 79.8470,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "pondy_harbour",
+            name = "Pondicherry Harbour",
+            nameTa = "பாண்டிச்சேரி துறைமுகம்",
+            latitude = 11.9065,
+            longitude = 79.8260,
+            region = "Pondicherry",
             category = SpotCategory.HARBOUR
         ),
         FishingSpot(
-            id = "mahabalipuram",
-            name = "Mahabalipuram Coast",
-            nameTa = "மகாபலிபுரம் கடற்கரை",
-            latitude = 12.6168,
-            longitude = 80.1996,
-            region = "Tamil Nadu",
-            category = SpotCategory.ROCKS
+            id = "veerampattinam_beach",
+            name = "Veerampattinam Beach",
+            nameTa = "வீராம்பட்டினம் கடற்கரை",
+            latitude = 11.8980,
+            longitude = 79.8280,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
         ),
         FishingSpot(
-            id = "cuddalore",
+            id = "paradise_beach",
+            name = "Paradise Beach (Chunnambar)",
+            nameTa = "பாரடைஸ் பீச் (சுண்ணாம்பாறு)",
+            latitude = 11.8740,
+            longitude = 79.8210,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "nallavadu_coast",
+            name = "Nallavadu / Poornankuppam",
+            nameTa = "நல்லவாடு / பூர்ணாங்குப்பம்",
+            latitude = 11.8550,
+            longitude = 79.8180,
+            region = "Pondicherry",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "moorthikuppam_coast",
+            name = "Moorthikuppam / Pannithittu",
+            nameTa = "மூர்த்திகுப்பம் / பன்னித்திட்டு",
+            latitude = 11.8320,
+            longitude = 79.8140,
+            region = "Pondicherry–Cuddalore",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "silver_beach_cuddalore",
+            name = "Silver Beach, Cuddalore",
+            nameTa = "சில்வர் பீச், கடலூர்",
+            latitude = 11.7450,
+            longitude = 79.7860,
+            region = "Cuddalore",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "cuddalore_harbour",
             name = "Cuddalore Harbour",
             nameTa = "கடலூர் துறைமுகம்",
             latitude = 11.7160,
             longitude = 79.7798,
-            region = "Tamil Nadu",
+            region = "Cuddalore",
             category = SpotCategory.HARBOUR
         ),
         FishingSpot(
-            id = "rameswaram",
-            name = "Rameswaram (Pamban)",
-            nameTa = "ராமேஸ்வரம் (பாம்பன்)",
-            latitude = 9.2810,
-            longitude = 79.2200,
-            region = "Tamil Nadu",
-            category = SpotCategory.DEEP_SEA
-        ),
-        FishingSpot(
-            id = "thoothukudi",
-            name = "Thoothukudi Coast",
-            nameTa = "தூத்துக்குடி கடற்கரை",
-            latitude = 8.7642,
-            longitude = 78.1800,
-            region = "Tamil Nadu",
-            category = SpotCategory.HARBOUR
-        ),
-        FishingSpot(
-            id = "kanyakumari",
-            name = "Kanyakumari Point",
-            nameTa = "கன்னியாகுமரி",
-            latitude = 8.0780,
-            longitude = 77.5510,
-            region = "Tamil Nadu",
-            category = SpotCategory.ROCKS
+            id = "sothikuppam_coast",
+            name = "Sothikuppam Coast",
+            nameTa = "சோத்திக்குப்பம் கடற்கரை",
+            latitude = 11.6780,
+            longitude = 79.7680,
+            region = "Cuddalore",
+            category = SpotCategory.BEACH
         )
     )
 }
@@ -106,6 +160,35 @@ class SpotsRepository(context: Context) {
         prefs.edit().putString(KEY_GEAR_ITEMS, json.encodeToString(items)).apply()
     }
 
+    fun loadReelSetups(): List<ReelLineSetup> {
+        val raw = prefs.getString(KEY_REEL_SETUPS, null)
+        if (raw.isNullOrBlank()) {
+            return listOf(
+                ReelLineSetup(
+                    id = "starter_surf",
+                    name = "Surf Casting Setup",
+                    reelSpec = "5000 Spinning Reel",
+                    lineSpec = "30 lb Braid + 25 lb Fluoro Leader",
+                    notes = "Good for Pondy/Cuddalore beach waves & 40-60g sinkers"
+                ),
+                ReelLineSetup(
+                    id = "starter_bait",
+                    name = "Light Bait Setup",
+                    reelSpec = "3000 Spinning Reel",
+                    lineSpec = "15 lb Mono / 12 lb Braid",
+                    notes = "Ideal for calm harbour/chunnambar bait fishing"
+                )
+            )
+        }
+        return runCatching {
+            json.decodeFromString<List<ReelLineSetup>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveReelSetups(setups: List<ReelLineSetup>) {
+        prefs.edit().putString(KEY_REEL_SETUPS, json.encodeToString(setups)).apply()
+    }
+
     fun loadSavedSpots(): List<FishingSpot> {
         val raw = prefs.getString(KEY_SAVED_SPOTS, null)
         if (raw.isNullOrBlank()) {
@@ -140,10 +223,63 @@ class SpotsRepository(context: Context) {
         prefs.edit().putString(KEY_LANGUAGE, language.name).apply()
     }
 
+    fun loadOceanSoundEnabled(): Boolean {
+        return prefs.getBoolean(KEY_OCEAN_SOUND, true)
+    }
+
+    fun saveOceanSoundEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_OCEAN_SOUND, enabled).apply()
+    }
+
+    fun exportBackupJson(): String {
+        val backup = FindFishBackup(
+            version = 1,
+            savedSpots = loadSavedSpots(),
+            gearItems = loadGearItems(),
+            reelSetups = loadReelSetups(),
+            oceanSoundEnabled = loadOceanSoundEnabled()
+        )
+        return json.encodeToString(backup)
+    }
+
+    fun importBackupJson(rawJson: String): Result<FindFishBackup> = runCatching {
+        val backup = json.decodeFromString<FindFishBackup>(rawJson)
+        if (backup.savedSpots.isNotEmpty()) {
+            saveSpots(backup.savedSpots)
+            saveLastSpotId(backup.savedSpots.first().id)
+        }
+        if (backup.gearItems.isNotEmpty()) {
+            saveGearItems(backup.gearItems)
+        }
+        saveReelSetups(backup.reelSetups)
+        saveOceanSoundEnabled(backup.oceanSoundEnabled)
+        backup
+    }
+
+    fun readAndClearLastCrash(): String? {
+        val trace = prefs.getString("last_crash_trace", null)
+        if (!trace.isNullOrBlank()) {
+            prefs.edit().remove("last_crash_trace").apply()
+            return trace
+        }
+        return null
+    }
+
     companion object {
-        private const val KEY_SAVED_SPOTS = "saved_spots_json"
-        private const val KEY_LAST_SPOT_ID = "last_spot_id"
+        private const val KEY_SAVED_SPOTS = "saved_spots_json_v3"
+        private const val KEY_LAST_SPOT_ID = "last_spot_id_v3"
         private const val KEY_LANGUAGE = "app_language_v2"
         private const val KEY_GEAR_ITEMS = "gear_items_json"
+        private const val KEY_REEL_SETUPS = "reel_setups_json"
+        private const val KEY_OCEAN_SOUND = "ocean_sound_enabled"
     }
 }
+
+@kotlinx.serialization.Serializable
+data class FindFishBackup(
+    val version: Int = 1,
+    val savedSpots: List<FishingSpot> = emptyList(),
+    val gearItems: List<GearItem> = emptyList(),
+    val reelSetups: List<ReelLineSetup> = emptyList(),
+    val oceanSoundEnabled: Boolean = true
+)

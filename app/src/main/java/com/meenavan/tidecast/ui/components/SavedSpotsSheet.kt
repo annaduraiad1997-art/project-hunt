@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,13 +25,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meenavan.tidecast.data.AppLanguage
 import com.meenavan.tidecast.data.FishingSpot
 import com.meenavan.tidecast.ui.theme.CoralWarn
-import com.meenavan.tidecast.ui.theme.OceanDeep
+import com.meenavan.tidecast.ui.theme.MoonGold
+import com.meenavan.tidecast.ui.theme.OceanCard
 import com.meenavan.tidecast.ui.theme.TealGlow
 import com.meenavan.tidecast.ui.theme.TextMuted
 import com.meenavan.tidecast.ui.theme.TextPrimary
@@ -47,9 +51,10 @@ fun SavedSpotsSheet(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = OceanDeep
+        containerColor = OceanCard
     ) {
         Column(
             modifier = Modifier
@@ -92,15 +97,21 @@ fun SavedSpotsSheet(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
+                            if (spot.fishCaught.isNotBlank()) {
+                                Text("🐟 ${spot.fishCaught}", color = MoonGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
                             Text(
                                 String.format(Locale.US, "%.4f, %.4f", spot.latitude, spot.longitude),
                                 color = TextMuted,
                                 fontSize = 11.sp
                             )
                         }
+                        IconButton(onClick = { shareFishingSpot(context, spot) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Default.Share, contentDescription = "Share", tint = TealGlow, modifier = Modifier.size(18.dp))
+                        }
                         if (spots.size > 1) {
-                            IconButton(onClick = { onDelete(spot.id) }) {
-                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = CoralWarn)
+                            IconButton(onClick = { onDelete(spot.id) }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = CoralWarn, modifier = Modifier.size(18.dp))
                             }
                         }
                     }

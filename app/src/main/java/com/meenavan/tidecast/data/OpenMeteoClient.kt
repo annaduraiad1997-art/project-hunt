@@ -73,6 +73,14 @@ private data class GeocodingResult(
     val longitude: Double = 0.0
 )
 
+@Serializable
+private data class NominatimPlace(
+    val name: String? = null,
+    @SerialName("display_name") val displayName: String = "",
+    val lat: String = "0",
+    val lon: String = "0"
+)
+
 data class RawSpotData(
     val timezone: String,
     val hourlyByDate: Map<LocalDate, List<HourlyCondition>>,
@@ -199,22 +207,60 @@ class OpenMeteoClient {
             )
         }
 
-    suspend fun searchPlaces(query: String): List<GeocodingPlace> = withContext(Dispatchers.IO) {
+    suspend fun searchPlaces(query: String): List<GeocodingPlace> = coroutineScope {
         val trimmed = query.trim()
-        if (trimmed.length < 2) return@withContext emptyList()
+        if (trimmed.length < 2) return@coroutineScope emptyList()
         val encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.toString())
-        val url = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=8&language=en&format=json"
-        val body = executeGet(url)
-        val parsed = json.decodeFromString(GeocodingApiResponse.serializer(), body)
-        parsed.results.orEmpty().map {
-            GeocodingPlace(
-                name = it.name,
-                admin1 = it.admin1.orEmpty(),
-                country = it.country.orEmpty(),
-                latitude = it.latitude,
-                longitude = it.longitude
-            )
+
+        // Run OpenStreetMap Nominatim (great for beaches, villages & localities like Kalapet/Auroville)
+        // in parallel with Open-Meteo Geocoding (great for major cities/towns).
+        val nominatimDeferred = async(Dispatchers.IO) {
+            runCatching {
+                val url =
+                    "https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=in&q=$encoded"
+                val body = executeGet(url)
+                val parsed = json.decodeFromString<List<NominatimPlace>>(body)
+                parsed.mapNotNull { item ->
+                    val lat = item.lat.toDoubleOrNull() ?: return@mapNotNull null
+                    val lon = item.lon.toDoubleOrNull() ?: return@mapNotNull null
+                    val shortName = item.name?.takeIf { it.isNotBlank() }
+                        ?: item.displayName.substringBefore(",").trim()
+                    val sub = item.displayName.substringAfter(",", "").trim()
+                        .split(",")
+                        .take(2)
+                        .joinToString(", ")
+                        .trim()
+                    GeocodingPlace(
+                        name = shortName,
+                        admin1 = sub,
+                        country = "India",
+                        latitude = lat,
+                        longitude = lon
+                    )
+                }
+            }.getOrDefault(emptyList())
         }
+
+        val meteoDeferred = async(Dispatchers.IO) {
+            runCatching {
+                val url =
+                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=6&language=en&format=json"
+                val body = executeGet(url)
+                val parsed = json.decodeFromString(GeocodingApiResponse.serializer(), body)
+                parsed.results.orEmpty().map {
+                    GeocodingPlace(
+                        name = it.name,
+                        admin1 = it.admin1.orEmpty(),
+                        country = it.country.orEmpty(),
+                        latitude = it.latitude,
+                        longitude = it.longitude
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+        val combined = nominatimDeferred.await() + meteoDeferred.await()
+        combined.distinctBy { "${String.format(Locale.US, "%.2f", it.latitude)}_${String.format(Locale.US, "%.2f", it.longitude)}" }
     }
 
     private fun executeGet(url: String): String {

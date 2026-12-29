@@ -27,7 +27,8 @@ data class FishingSpot(
     val longitude: Double,
     val region: String = "",
     val category: SpotCategory = SpotCategory.BEACH,
-    val notes: String = ""
+    val notes: String = "",
+    val fishCaught: String = ""
 )
 
 data class GeocodingPlace(
@@ -148,6 +149,15 @@ data class GearItem(
     val nameTa: String = nameEn,
     val category: GearCategory = GearCategory.TACKLE,
     val checked: Boolean = false
+)
+
+@Serializable
+data class ReelLineSetup(
+    val id: String,
+    val name: String,
+    val reelSpec: String,
+    val lineSpec: String,
+    val notes: String = ""
 )
 
 data class SpotForecastResult(
