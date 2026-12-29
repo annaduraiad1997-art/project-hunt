@@ -23,7 +23,7 @@ import java.time.YearMonth
 import java.util.UUID
 
 data class MainUiState(
-    val language: AppLanguage = AppLanguage.TAMIL,
+    val language: AppLanguage = AppLanguage.ENGLISH,
     val savedSpots: List<FishingSpot> = emptyList(),
     val selectedSpot: FishingSpot? = null,
     val forecast: SpotForecastResult? = null,

@@ -132,7 +132,8 @@ fun OverviewScreen(
     if (forecast == null) return
 
     val selectedDay: DayFishingForecast = forecast.days.find { it.date == state.selectedDate }
-        ?: forecast.days.first()
+        ?: forecast.days.firstOrNull()
+        ?: return
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

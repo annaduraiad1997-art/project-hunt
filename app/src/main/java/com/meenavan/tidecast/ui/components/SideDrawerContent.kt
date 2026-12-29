@@ -20,11 +20,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,8 +63,10 @@ import java.util.Locale
 fun SideDrawerContent(
     spots: List<FishingSpot>,
     selectedSpotId: String?,
+    activeTabIndex: Int,
     lang: AppLanguage,
-    onOpenMap: () -> Unit,
+    onClose: () -> Unit,
+    onSelectTab: (Int) -> Unit,
     onSelectSpot: (FishingSpot) -> Unit,
     onLocateOnMap: (FishingSpot) -> Unit,
     onDeleteSpot: (String) -> Unit
@@ -68,71 +76,82 @@ fun SideDrawerContent(
         drawerContentColor = TextPrimary,
         modifier = Modifier
             .fillMaxHeight()
-            .width(310.dp)
+            .fillMaxWidth(0.84f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            // Header
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Header with Close button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .background(TealGlow.copy(alpha = 0.18f))
                 ) {
                     Icon(Icons.Default.Place, contentDescription = null, tint = TealGlow)
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        tr(lang, "Fine Fish இடங்கள்", "Fine Fish Locations"),
+                        tr(lang, "Find Fish", "Find Fish"),
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
+                        fontSize = 18.sp
                     )
                     Text(
                         tr(lang, "${spots.size} சேமித்த இடங்கள்", "${spots.size} saved fishing points"),
                         color = TextMuted,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Big Open Map / Pin New Location button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(TealGlow)
-                    .clickable { onOpenMap() }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Map, contentDescription = null, tint = OceanAbyss)
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        tr(lang, "மேப் திறக்க / புதிய இடம் பின் செய்ய", "Open Map / Pin New Spot"),
-                        color = OceanAbyss,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        tr(lang, "தட்டி சேமித்தவுடன் இங்கே வரும்", "Pinned points appear here"),
-                        color = OceanAbyss.copy(alpha = 0.78f),
                         fontSize = 11.sp
                     )
                 }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, contentDescription = "Close Menu", tint = TextSecondary)
+                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Navigation menu items (click to switch full-screen view)
+            DrawerNavItem(
+                icon = Icons.Default.Waves,
+                label = tr(lang, "டைடு விவரங்கள் (Tides)", "Tide Details"),
+                selected = activeTabIndex == 0,
+                onClick = { onSelectTab(0) }
+            )
+            DrawerNavItem(
+                icon = Icons.Default.Map,
+                label = tr(lang, "சாட்டிலைட் மேப் & காற்று", "Satellite Map & Wind"),
+                selected = activeTabIndex == 1,
+                onClick = { onSelectTab(1) }
+            )
+            DrawerNavItem(
+                icon = Icons.Default.Air,
+                label = tr(lang, "காற்று & அலை நிலை", "Wind & Waves"),
+                selected = activeTabIndex == 2,
+                onClick = { onSelectTab(2) }
+            )
+            DrawerNavItem(
+                icon = Icons.Default.CalendarMonth,
+                label = tr(lang, "சந்திர காலண்டர்", "Moon Calendar"),
+                selected = activeTabIndex == 3,
+                onClick = { onSelectTab(3) }
+            )
+            DrawerNavItem(
+                icon = Icons.Default.Checklist,
+                label = tr(lang, "மீன்பிடி கியர் (Gear)", "Fishing Gear Checklist"),
+                selected = activeTabIndex == 4,
+                onClick = { onSelectTab(4) }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = OceanBorder.copy(alpha = 0.6f))
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -147,7 +166,7 @@ fun SideDrawerContent(
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -166,7 +185,7 @@ fun SideDrawerContent(
                                 shape = RoundedCornerShape(14.dp)
                             )
                             .clickable { onSelectSpot(spot) }
-                            .padding(12.dp)
+                            .padding(11.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(spot.category.emoji, fontSize = 18.sp)
@@ -198,7 +217,7 @@ fun SideDrawerContent(
                         }
 
                         if (spot.notes.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(5.dp))
                             Text(
                                 spot.notes,
                                 color = TextSecondary,
@@ -242,5 +261,38 @@ fun SideDrawerContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DrawerNavItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) TealGlow else OceanCard)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) OceanAbyss else TealGlow,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            label,
+            color = if (selected) OceanAbyss else TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
     }
 }

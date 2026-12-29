@@ -52,7 +52,9 @@ fun WindScreen(
 ) {
     val lang = state.language
     val forecast = state.forecast ?: return
-    val selectedDay = forecast.days.find { it.date == state.selectedDate } ?: forecast.days.first()
+    val selectedDay = forecast.days.find { it.date == state.selectedDate }
+        ?: forecast.days.firstOrNull()
+        ?: return
     val sColor = safetyColor(selectedDay.safetyLevel)
 
     LazyColumn(

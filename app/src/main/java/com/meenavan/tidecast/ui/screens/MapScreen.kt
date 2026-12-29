@@ -68,6 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.meenavan.tidecast.data.AppLanguage
 import com.meenavan.tidecast.data.FishingSpot
 import com.meenavan.tidecast.data.SpotCategory
@@ -146,6 +149,7 @@ fun MapScreen(
     var isSatelliteMode by remember { mutableStateOf(true) } // Default: Satellite view
     var showWindFlow by remember { mutableStateOf(true) } // Default: Animated wind arrows ON
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    var isMapDisposed by remember { mutableStateOf(false) }
 
     // Resolve live wind speed & direction for current hour (or selected day)
     val activeDay = state.forecast?.days?.find { it.date == state.selectedDate }
@@ -162,38 +166,41 @@ fun MapScreen(
     val windSpeedKmh = liveHour?.windSpeedKmh ?: activeDay?.maxWindKmh
 
     fun refreshMarkers(map: MapView, currentPin: GeoPoint, pinTitle: String, saved: List<FishingSpot>) {
-        map.overlays.removeAll { it is Marker }
+        if (isMapDisposed) return
+        runCatching {
+            map.overlays.removeAll { it is Marker }
 
-        // Saved fishing location points as golden circular pins
-        saved.forEach { spot ->
-            val sp = GeoPoint(spot.latitude, spot.longitude)
-            val displayLabel = if (lang == AppLanguage.TAMIL) spot.nameTa else spot.name
-            val marker = Marker(map).apply {
-                position = sp
-                title = "${spot.category.emoji} $displayLabel"
-                snippet = spot.notes.ifBlank { tr(lang, spot.category.labelTa, spot.category.labelEn) }
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                icon = createPinDrawable(context, AndroidColor.parseColor("#FFD166"), AndroidColor.parseColor("#082433"), 16)
-                setOnMarkerClickListener { m, _ ->
-                    pinnedPoint = sp
-                    pinnedName = displayLabel
-                    m.showInfoWindow()
-                    onSelectSavedSpot(spot)
-                    true
+            // Saved fishing location points as golden circular pins
+            saved.forEach { spot ->
+                val sp = GeoPoint(spot.latitude, spot.longitude)
+                val displayLabel = if (lang == AppLanguage.TAMIL) spot.nameTa else spot.name
+                val marker = Marker(map).apply {
+                    position = sp
+                    title = "${spot.category.emoji} $displayLabel"
+                    snippet = spot.notes.ifBlank { tr(lang, spot.category.labelTa, spot.category.labelEn) }
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    icon = createPinDrawable(context, AndroidColor.parseColor("#FFD166"), AndroidColor.parseColor("#082433"), 16)
+                    setOnMarkerClickListener { m, _ ->
+                        pinnedPoint = sp
+                        pinnedName = displayLabel
+                        runCatching { m.showInfoWindow() }
+                        onSelectSavedSpot(spot)
+                        true
+                    }
                 }
+                map.overlays.add(marker)
             }
-            map.overlays.add(marker)
-        }
 
-        // Active dropped pin highlighted in bright teal
-        val activeMarker = Marker(map).apply {
-            position = currentPin
-            title = pinTitle.ifBlank { tr(lang, "தேர்ந்தெடுத்த இடம்", "Pinned Spot") }
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = createPinDrawable(context, AndroidColor.parseColor("#16C4C2"), AndroidColor.WHITE, 20)
+            // Active dropped pin highlighted in bright teal
+            val activeMarker = Marker(map).apply {
+                position = currentPin
+                title = pinTitle.ifBlank { tr(lang, "தேர்ந்தெடுத்த இடம்", "Pinned Spot") }
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                icon = createPinDrawable(context, AndroidColor.parseColor("#16C4C2"), AndroidColor.WHITE, 20)
+            }
+            map.overlays.add(activeMarker)
+            map.invalidate()
         }
-        map.overlays.add(activeMarker)
-        map.invalidate()
     }
 
     fun moveMapTo(lat: Double, lon: Double, label: String) {
@@ -285,8 +292,30 @@ fun MapScreen(
             )
         }
 
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner, mapViewRef) {
+            val map = mapViewRef
+            runCatching { map?.onResume() }
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> runCatching { map?.onResume() }
+                    Lifecycle.Event.ON_PAUSE -> runCatching { map?.onPause() }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                runCatching { map?.onPause() }
+            }
+        }
+
         DisposableEffect(Unit) {
-            onDispose { mapViewRef?.onDetach() }
+            onDispose {
+                isMapDisposed = true
+                runCatching { mapViewRef?.onDetach() }
+                mapViewRef = null
+            }
         }
 
         // Top Search + Saved Chips + Live Wind Direction Pill

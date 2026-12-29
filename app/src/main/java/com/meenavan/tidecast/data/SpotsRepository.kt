@@ -131,9 +131,9 @@ class SpotsRepository(context: Context) {
     }
 
     fun loadLanguage(): AppLanguage {
-        val name = prefs.getString(KEY_LANGUAGE, AppLanguage.TAMIL.name)
-        return runCatching { AppLanguage.valueOf(name ?: AppLanguage.TAMIL.name) }
-            .getOrDefault(AppLanguage.TAMIL)
+        val name = prefs.getString(KEY_LANGUAGE, AppLanguage.ENGLISH.name)
+        return runCatching { AppLanguage.valueOf(name ?: AppLanguage.ENGLISH.name) }
+            .getOrDefault(AppLanguage.ENGLISH)
     }
 
     fun saveLanguage(language: AppLanguage) {
@@ -143,7 +143,7 @@ class SpotsRepository(context: Context) {
     companion object {
         private const val KEY_SAVED_SPOTS = "saved_spots_json"
         private const val KEY_LAST_SPOT_ID = "last_spot_id"
-        private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_LANGUAGE = "app_language_v2"
         private const val KEY_GEAR_ITEMS = "gear_items_json"
     }
 }

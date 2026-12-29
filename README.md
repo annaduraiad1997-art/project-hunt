@@ -1,4 +1,4 @@
-# Fine Fish (கடல் டைடு)
+# Find Fish (கடல் டைடு)
 
 Native Android app built with **Kotlin + Jetpack Compose + Material 3** for planning fishing trips in advance using **100% free, zero-API-key services**.
 
