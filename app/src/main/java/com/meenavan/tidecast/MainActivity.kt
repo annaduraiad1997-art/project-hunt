@@ -453,14 +453,14 @@ private fun FindFishRoot(vm: MainViewModel = viewModel()) {
                         }
                     }
 
-                    // Floating Bottom Apple Glass Bubble Dock!
+                    // Lower macOS-style Floating Translucent Glass Bubble Dock!
                     FloatingGlassBottomDock(
                         activeTab = activeTab,
                         onSelectTab = { activeTab = it },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .padding(horizontal = 18.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -513,10 +513,17 @@ private fun FindFishRoot(vm: MainViewModel = viewModel()) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        vm.previewCoordinates(place.latitude, place.longitude, place.name)
+                                        val pickedSpot = state.savedSpots.find {
+                                            it.name.equals(place.name, ignoreCase = true)
+                                        }
+                                        if (pickedSpot != null) {
+                                            mapFocusSpot = pickedSpot
+                                            vm.selectSpot(pickedSpot)
+                                        } else {
+                                            vm.previewCoordinates(place.latitude, place.longitude, place.name)
+                                        }
                                         vm.clearSearchResults()
                                         showSearchDialog = false
-                                        activeTab = AppTab.TIDES
                                     }
                                     .padding(vertical = 9.dp)
                             ) {
@@ -593,20 +600,20 @@ private fun FloatingGlassBottomDock(
     )
     Row(
         modifier = modifier
-            .fillMaxWidth(0.86f)
-            .glassPanel(cornerRadius = 32.dp, alpha = 0.80f, elevation = 14.dp)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .fillMaxWidth(0.84f)
+            .macGlassDock(cornerRadius = 30.dp, elevation = 18.dp)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         dockItems.forEach { tab ->
             val selected = tab == activeTab
             val bgColor by animateColorAsState(
-                targetValue = if (selected) OceanDeep else Color.Transparent,
+                targetValue = if (selected) OceanDeep.copy(alpha = 0.90f) else Color.Transparent,
                 label = "dock_bg"
             )
             val tint by animateColorAsState(
-                targetValue = if (selected) GoldBright else TextSecondary,
+                targetValue = if (selected) GoldBright else OceanDeep,
                 label = "dock_tint"
             )
             Row(
@@ -614,23 +621,23 @@ private fun FloatingGlassBottomDock(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(bgColor)
                     .clickable { onSelectTab(tab) }
-                    .padding(vertical = 10.dp, horizontal = 8.dp)
+                    .padding(vertical = 8.dp, horizontal = 6.dp)
             ) {
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = tab.label,
                     tint = tint,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = tab.label,
-                    color = if (selected) Color.White else TextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = if (selected) Color.White else OceanDeep,
+                    fontSize = 11.5.sp,
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                     maxLines = 1
                 )
             }

@@ -5,40 +5,40 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Apple Liquid Glass + Matte Finish Outdoor Palette (Sunlight-Readable!)
-val OceanAbyss = Color(0xFFE6EEF4)        // Soft matte pearl-mist base
-val OceanSkyTop = Color(0xFFD5E6F2)       // Matte glacial sky top tint
-val OceanSkyMid = Color(0xFFEDF4F8)       // Soft frosted mist middle
-val OceanSkyBottom = Color(0xFFE3ECF2)    // Matte coastal fog bottom
+// Signature Luxury Palette: Navy • Cream • Amber (with macOS Liquid Glass translucency!)
+val OceanAbyss = Color(0xFFF6F1E6)        // Warm sunlit cream base
+val OceanSkyTop = Color(0xFFFBF7EE)       // Bright soft cream top
+val OceanSkyMid = Color(0xFFF3ECE0)       // Warm ivory cream mid
+val OceanSkyBottom = Color(0xFFE7DFCF)    // Subtle matte sand-cream bottom
 
-val OceanDeep = Color(0xFF1A364B)         // Matte deep marine navy (refined, not harsh black)
-val OceanCard = Color(0xB8FFFFFF)         // Translucent frosted glass white (72% opacity)
-val OceanCardStrong = Color(0xD9FFFFFF)   // Stronger frosted glass for key overlays (85%)
-val OceanCardElevated = Color(0xCCE0EFF9) // Frosted ice-blue glass tint
-val OceanBorder = Color(0x99B6CDD9)       // Soft matte glass border
-val GlassHighlight = Color(0xEEFFFFFF)    // Specular Apple glass top-edge highlight
+val OceanDeep = Color(0xFF14283D)         // Deep maritime Navy (headers, active dock pill, hero card)
+val OceanCard = Color(0xB3FFFDF7)         // Translucent frosted Cream glass
+val OceanCardStrong = Color(0xECFFFDF7)   // Rich frosted Cream for dialogs
+val OceanCardElevated = Color(0xCCFDF2DC) // Soft Amber-Cream tinted highlight
+val OceanBorder = Color(0x99D9BE91)       // Warm muted Amber-Sand glass rim
+val GlassHighlight = Color(0xF5FFFDF8)    // Crisp specular cream-white highlight
 
-val TealGlow = Color(0xFF0E7490)          // Matte ocean teal-blue (primary accent)
-val CyanBright = Color(0xFF2563A8)        // Matte cobalt blue (secondary / wind)
-val Seafoam = Color(0xFF1B8A6B)           // Matte sea-sage green (High / Safe / High tide)
-val MoonGold = Color(0xFFC48A28)          // Matte brushed gold (Moon / Solunar / Accents)
-val CoralWarn = Color(0xFFC8464E)         // Matte coral-crimson (Low tide / Alert)
-val AmberMid = Color(0xFFCB8624)          // Matte warm amber (Moderate)
+val TealGlow = Color(0xFFC97E12)          // Rich warm Amber accent (primary interactive pop!)
+val CyanBright = Color(0xFF1D4F7A)        // Crisp maritime Navy-Blue for wind/curves
+val Seafoam = Color(0xFF15803D)           // Fresh emerald green (High Tide / Safe / High score)
+val MoonGold = Color(0xFFD98A1C)          // Luminous Amber-Gold (Moon / Solunar / Accents)
+val CoralWarn = Color(0xFFDC2626)         // Bold signal red (Low Tide / Cancel X / Caution)
+val AmberMid = Color(0xFFE09A2B)          // Warm Amber (Moderate / Normal)
 
-val TextPrimary = Color(0xFF112A3E)       // Deep matte navy ink
-val TextSecondary = Color(0xFF3E5B70)     // Muted slate text
-val TextMuted = Color(0xFF688396)         // Soft matte label text
+val TextPrimary = Color(0xFF14283D)       // Deep Navy ink for maximum sunlight readability
+val TextSecondary = Color(0xFF3F5368)     // Muted slate-navy secondary text
+val TextMuted = Color(0xFF6B7B8C)         // Soft slate muted labels
 
-val HeaderOnDark = Color(0xFFF6FAFD)
-val HeaderOnDarkMuted = Color(0xFFC6DEEE)
-val GoldBright = Color(0xFFEAB348)        // Soft matte luminous gold on navy
+val HeaderOnDark = Color(0xFFFBF7EE)      // Crisp warm Cream text on Navy
+val HeaderOnDarkMuted = Color(0xFFE8D5AE) // Soft warm Amber-Cream subtext on Navy
+val GoldBright = Color(0xFFF5B041)        // Vibrant Amber-Gold highlight on Navy
 
-private val GlassMatteColorScheme = lightColorScheme(
-    primary = TealGlow,
-    onPrimary = Color.White,
-    secondary = CyanBright,
+private val NavyCreamAmberScheme = lightColorScheme(
+    primary = OceanDeep,
+    onPrimary = Color(0xFFFBF7EE),
+    secondary = MoonGold,
     onSecondary = Color.White,
-    tertiary = MoonGold,
+    tertiary = CyanBright,
     onTertiary = Color.White,
     background = OceanAbyss,
     onBackground = TextPrimary,
@@ -53,7 +53,7 @@ private val GlassMatteColorScheme = lightColorScheme(
 @Composable
 fun TideCastTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = GlassMatteColorScheme,
+        colorScheme = NavyCreamAmberScheme,
         content = content
     )
 }

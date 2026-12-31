@@ -212,17 +212,19 @@ class OpenMeteoClient {
         if (trimmed.length < 2) return@coroutineScope emptyList()
         val encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.toString())
 
-        // Run OpenStreetMap Nominatim (great for beaches, villages & localities like Kalapet/Auroville)
-        // in parallel with Open-Meteo Geocoding (great for major cities/towns).
+        // Strictly focus search on Indian coastline (especially Cuddalore -> Pondicherry -> Chennai!)
         val nominatimDeferred = async(Dispatchers.IO) {
             runCatching {
                 val url =
-                    "https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=in&q=$encoded"
+                    "https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=in" +
+                        "&viewbox=79.5,13.4,80.6,11.4&bounded=0&q=$encoded"
                 val body = executeGet(url)
                 val parsed = json.decodeFromString<List<NominatimPlace>>(body)
                 parsed.mapNotNull { item ->
                     val lat = item.lat.toDoubleOrNull() ?: return@mapNotNull null
                     val lon = item.lon.toDoubleOrNull() ?: return@mapNotNull null
+                    // Keep results strictly along Indian coast / TN-PY region (no random inland states!)
+                    if (lat !in 8.0..13.8 || lon !in 76.0..81.0) return@mapNotNull null
                     val shortName = item.name?.takeIf { it.isNotBlank() }
                         ?: item.displayName.substringBefore(",").trim()
                     val sub = item.displayName.substringAfter(",", "").trim()
@@ -244,18 +246,24 @@ class OpenMeteoClient {
         val meteoDeferred = async(Dispatchers.IO) {
             runCatching {
                 val url =
-                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=6&language=en&format=json"
+                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=10&language=en&format=json"
                 val body = executeGet(url)
                 val parsed = json.decodeFromString(GeocodingApiResponse.serializer(), body)
-                parsed.results.orEmpty().map {
-                    GeocodingPlace(
-                        name = it.name,
-                        admin1 = it.admin1.orEmpty(),
-                        country = it.country.orEmpty(),
-                        latitude = it.latitude,
-                        longitude = it.longitude
-                    )
-                }
+                parsed.results.orEmpty()
+                    .filter {
+                        it.country.equals("India", ignoreCase = true) &&
+                            it.latitude in 8.0..13.8 &&
+                            it.longitude in 76.0..81.0
+                    }
+                    .map {
+                        GeocodingPlace(
+                            name = it.name,
+                            admin1 = it.admin1.orEmpty(),
+                            country = "India",
+                            latitude = it.latitude,
+                            longitude = it.longitude
+                        )
+                    }
             }.getOrDefault(emptyList())
         }
 

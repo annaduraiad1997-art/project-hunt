@@ -137,7 +137,7 @@ fun SideDrawerContent(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth()
-                .glassPanel(cornerRadius = 32.dp, alpha = 0.84f, elevation = 14.dp)
+                .macGlassDock(cornerRadius = 32.dp, elevation = 20.dp)
                 .padding(12.dp)
         ) {
             // Floating Matte-Navy Glass Header Bubble

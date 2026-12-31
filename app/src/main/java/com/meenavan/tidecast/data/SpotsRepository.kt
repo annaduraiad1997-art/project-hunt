@@ -5,13 +5,14 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 object DefaultSpots {
+    // Coordinates carefully aligned ON the sandy beach / shore edge (not offshore in the water!)
     val presetSpots = listOf(
         FishingSpot(
             id = "pondy_rock_beach",
             name = "Rock Beach, Pondicherry",
             nameTa = "Rock Beach, Pondicherry",
             latitude = 11.9338,
-            longitude = 79.8364,
+            longitude = 79.8350,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -20,7 +21,7 @@ object DefaultSpots {
             name = "Serenity Beach",
             nameTa = "Serenity Beach",
             latitude = 11.9712,
-            longitude = 79.8442,
+            longitude = 79.8414,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -29,7 +30,7 @@ object DefaultSpots {
             name = "Kalapet Beach, Pondicherry",
             nameTa = "Kalapet Beach, Pondicherry",
             latitude = 12.0279,
-            longitude = 79.8669,
+            longitude = 79.8632,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -38,7 +39,7 @@ object DefaultSpots {
             name = "Auroville Beach",
             nameTa = "Auroville Beach",
             latitude = 11.9862,
-            longitude = 79.8507,
+            longitude = 79.8482,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -47,7 +48,7 @@ object DefaultSpots {
             name = "Kottakuppam Coast",
             nameTa = "Kottakuppam Coast",
             latitude = 11.9762,
-            longitude = 79.8468,
+            longitude = 79.8438,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -56,7 +57,7 @@ object DefaultSpots {
             name = "Pondicherry Harbour",
             nameTa = "Pondicherry Harbour",
             latitude = 11.9062,
-            longitude = 79.8315,
+            longitude = 79.8278,
             region = "Pondicherry",
             category = SpotCategory.HARBOUR
         ),
@@ -65,7 +66,7 @@ object DefaultSpots {
             name = "Veerampattinam Beach",
             nameTa = "Veerampattinam Beach",
             latitude = 11.8980,
-            longitude = 79.8312,
+            longitude = 79.8276,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -74,7 +75,7 @@ object DefaultSpots {
             name = "Paradise Beach (Chunnambar)",
             nameTa = "Paradise Beach (Chunnambar)",
             latitude = 11.8742,
-            longitude = 79.8240,
+            longitude = 79.8206,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -83,7 +84,7 @@ object DefaultSpots {
             name = "Nallavadu / Poornankuppam",
             nameTa = "Nallavadu / Poornankuppam",
             latitude = 11.8555,
-            longitude = 79.8195,
+            longitude = 79.8162,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
@@ -92,7 +93,7 @@ object DefaultSpots {
             name = "Moorthikuppam / Pannithittu",
             nameTa = "Moorthikuppam / Pannithittu",
             latitude = 11.8322,
-            longitude = 79.8152,
+            longitude = 79.8118,
             region = "Pondicherry–Cuddalore",
             category = SpotCategory.BEACH
         ),
@@ -101,7 +102,7 @@ object DefaultSpots {
             name = "Silver Beach, Cuddalore",
             nameTa = "Silver Beach, Cuddalore",
             latitude = 11.7354,
-            longitude = 79.7868,
+            longitude = 79.7834,
             region = "Cuddalore",
             category = SpotCategory.BEACH
         ),
@@ -110,7 +111,7 @@ object DefaultSpots {
             name = "Cuddalore Harbour",
             nameTa = "Cuddalore Harbour",
             latitude = 11.7160,
-            longitude = 79.7815,
+            longitude = 79.7782,
             region = "Cuddalore",
             category = SpotCategory.HARBOUR
         ),
@@ -119,9 +120,55 @@ object DefaultSpots {
             name = "Sothikuppam Coast",
             nameTa = "Sothikuppam Coast",
             latitude = 11.6780,
-            longitude = 79.7705,
+            longitude = 79.7672,
             region = "Cuddalore",
             category = SpotCategory.BEACH
+        ),
+        // Chennai & ECR coastline beaches (shoreline-aligned!)
+        FishingSpot(
+            id = "mahabalipuram_beach",
+            name = "Mahabalipuram Beach",
+            nameTa = "Mahabalipuram Beach",
+            latitude = 12.6168,
+            longitude = 80.1972,
+            region = "ECR, Tamil Nadu",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "kovalam_beach_chennai",
+            name = "Kovalam (Covelong) Beach",
+            nameTa = "Kovalam (Covelong) Beach",
+            latitude = 12.7896,
+            longitude = 80.2528,
+            region = "Chennai ECR",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "besant_nagar_beach",
+            name = "Elliot's Beach, Besant Nagar",
+            nameTa = "Elliot's Beach, Besant Nagar",
+            latitude = 12.9998,
+            longitude = 80.2704,
+            region = "Chennai",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "marina_beach_chennai",
+            name = "Marina Beach, Chennai",
+            nameTa = "Marina Beach, Chennai",
+            latitude = 13.0500,
+            longitude = 80.2810,
+            region = "Chennai",
+            category = SpotCategory.BEACH
+        ),
+        FishingSpot(
+            id = "kasimedu_harbour",
+            name = "Kasimedu Harbour, Chennai",
+            nameTa = "Kasimedu Harbour, Chennai",
+            latitude = 13.1286,
+            longitude = 80.2962,
+            region = "Chennai",
+            category = SpotCategory.HARBOUR
         )
     )
 }
@@ -197,16 +244,17 @@ class SpotsRepository(context: Context) {
         return runCatching {
             val list = json.decodeFromString<List<FishingSpot>>(raw)
             if (list.isEmpty()) return DefaultSpots.presetSpots
-            // Auto-update shoreline preset coordinates (e.g., Kalapet Beach) without losing user notes or custom pins
+            // Auto-update shoreline preset coordinates onto land edge (without losing user notes or custom pins)
             val presetMap = DefaultSpots.presetSpots.associateBy { it.id }
+            val needsShorelineFix = !prefs.getBoolean("shoreline_fixed_v4", false)
             list.map { spot ->
                 val updated = presetMap[spot.id]
-                if (updated != null && !prefs.getBoolean("shoreline_fixed_v3", false)) {
+                if (updated != null && needsShorelineFix) {
                     spot.copy(latitude = updated.latitude, longitude = updated.longitude)
                 } else spot
             }.also {
-                if (!prefs.getBoolean("shoreline_fixed_v3", false)) {
-                    prefs.edit().putBoolean("shoreline_fixed_v3", true).apply()
+                if (needsShorelineFix) {
+                    prefs.edit().putBoolean("shoreline_fixed_v4", true).apply()
                     saveSpots(it)
                 }
             }

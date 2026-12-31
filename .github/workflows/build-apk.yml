@@ -46,7 +46,7 @@ jobs:
       - name: Publish Direct Download Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: Find Fish v1.0.3 (Android APK)
-          body: "Find Fish v1.0.3: New #2 Surf Angler & GT icon, Apple Glassmorphism + Matte UI, floating glass bottom bubble dock (Tides • Map • Moon), floating rounded side drawer, swipe left/right on High & Low Tides to change days, Android Home Screen Widget (Daily High Tide & Surf weightage %), swipe-to-hide daily High Tide notification alert, draggable beach pins (Kalapet & shoreline fix), and 3x faster Satellite map caching/zooming."
+          tag_name: v1.0.4
+          name: Find Fish v1.0.4 (Android APK)
+          body: "Find Fish v1.0.4: Navy + Cream + Amber macOS liquid glass theme, lower airy translucent bottom dock (Tides • Map • Moon) with soft shadows, cleaner full-screen Satellite Map (no persistent search bar; unified Indian beach search up to Chennai in header), shoreline-aligned beach pins, normal taps dismiss popups instead of dropping pins, long-press pins/map opens Share/Add/Move card with X Cancel button."
           files: FindFish.apk
