@@ -4,6 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- #2 Surf Angler: Bright Sky Blue to Coastal Mist to Deep Ocean -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -12,20 +13,18 @@
                 android:startY="0"
                 android:endX="54"
                 android:endY="108">
-                <item android:offset="0" android:color="#FF072227" />
-                <item android:offset="1" android:color="#FF0A141E" />
+                <item android:offset="0" android:color="#FF3B82B6" />
+                <item android:offset="0.54" android:color="#FFE8F1F8" />
+                <item android:offset="1" android:color="#FF1E5F8C" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Subtle outer sonar ripple rings -->
+    <!-- Bottom layered surf waves -->
     <path
-        android:pathData="M54,19 A33,33 0 1,0 54,85 A33,33 0 1,0 54,19 Z"
-        android:strokeColor="#34D399"
-        android:strokeAlpha="0.22"
-        android:strokeWidth="1.2" />
+        android:fillColor="#164A70"
+        android:pathData="M0,74 Q22,65 44,74 T88,74 T108,74 L108,108 L0,108 Z" />
     <path
-        android:pathData="M54,28 A24,24 0 1,0 54,76 A24,24 0 1,0 54,28 Z"
-        android:strokeColor="#34D399"
-        android:strokeAlpha="0.40"
-        android:strokeWidth="1.5" />
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.28"
+        android:pathData="M0,84 Q27,76 54,84 T108,84 L108,108 L0,108 Z" />
 </vector>

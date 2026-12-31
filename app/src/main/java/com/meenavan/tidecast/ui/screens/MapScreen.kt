@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -81,6 +82,8 @@ import com.meenavan.tidecast.data.SpotCategory
 import com.meenavan.tidecast.domain.FishingScoreEngine
 import com.meenavan.tidecast.ui.MainUiState
 import com.meenavan.tidecast.ui.components.WindFlowOverlay
+import com.meenavan.tidecast.ui.components.glassPanel
+import com.meenavan.tidecast.ui.components.matteDarkGlass
 import com.meenavan.tidecast.ui.components.shareFishingSpot
 import com.meenavan.tidecast.ui.components.windSpeedColor
 import com.meenavan.tidecast.ui.components.windSpeedTierLabel
@@ -148,6 +151,7 @@ fun MapScreen(
     onClearSearch: () -> Unit,
     onPreviewCoordinates: (Double, Double, String?) -> Unit,
     onSaveSpot: (String, Double, Double, String, SpotCategory, String, String) -> Unit,
+    onUpdateSpotLocation: (String, Double, Double) -> Unit,
     onSelectSavedSpot: (FishingSpot) -> Unit,
     onNavigateToOverview: () -> Unit
 ) {
@@ -157,6 +161,8 @@ fun MapScreen(
 
     var pinnedPoint by remember { mutableStateOf(GeoPoint(initialLat, initialLon)) }
     var pinnedName by remember { mutableStateOf(state.selectedSpot?.name ?: "Rock Beach, Pondicherry") }
+    var editingSavedSpotId by remember { mutableStateOf<String?>(state.selectedSpot?.id?.takeUnless { it.startsWith("temp_") }) }
+    var pinMoved by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showSaveDialog by remember { mutableStateOf(false) }
     var isSatelliteMode by remember { mutableStateOf(true) }
@@ -183,26 +189,41 @@ fun MapScreen(
         runCatching {
             map.overlays.removeAll { it is Marker }
 
-            // Draw labeled pins for every saved beach & Pondicherry→Cuddalore fishing spot!
+            // Draw draggable, labeled pins for every saved beach spot!
             saved.forEach { spot ->
                 val sp = GeoPoint(spot.latitude, spot.longitude)
                 val shortLabel = spot.name.substringBefore(",").take(18)
                 val marker = Marker(map).apply {
                     position = sp
                     title = "${spot.category.emoji} ${spot.name}"
-                    snippet = buildString {
-                        if (spot.fishCaught.isNotBlank()) append("Fish: ${spot.fishCaught} • ")
-                        append(spot.notes.ifBlank { spot.region.ifBlank { spot.category.labelEn } })
-                    }
+                    snippet = "Hold & drag to fine-tune beach position"
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    icon = createLabeledPinDrawable(context, shortLabel, AndroidColor.parseColor("#FBBF24"), AndroidColor.parseColor("#0B3553"))
+                    isDraggable = true
+                    icon = createLabeledPinDrawable(context, shortLabel, AndroidColor.parseColor("#EAB348"), AndroidColor.parseColor("#1A364B"))
                     setOnMarkerClickListener { m, _ ->
-                        pinnedPoint = sp
+                        pinnedPoint = m.position
                         pinnedName = spot.name
+                        editingSavedSpotId = spot.id
+                        pinMoved = false
                         runCatching { m.showInfoWindow() }
                         onSelectSavedSpot(spot)
                         true
                     }
+                    setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
+                        override fun onMarkerDrag(marker: Marker) {
+                            pinnedPoint = marker.position
+                        }
+                        override fun onMarkerDragEnd(marker: Marker) {
+                            pinnedPoint = marker.position
+                            pinnedName = spot.name
+                            editingSavedSpotId = spot.id
+                            pinMoved = true
+                        }
+                        override fun onMarkerDragStart(marker: Marker) {
+                            pinnedName = spot.name
+                            editingSavedSpotId = spot.id
+                        }
+                    })
                 }
                 map.overlays.add(marker)
             }
@@ -211,12 +232,21 @@ fun MapScreen(
                 position = currentPin
                 title = pinTitle.ifBlank { "Selected Pin" }
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                isDraggable = true
                 icon = createLabeledPinDrawable(
                     context,
                     pinTitle.substringBefore(",").take(16).ifBlank { "Pin" },
-                    AndroidColor.parseColor("#0284C7"),
+                    AndroidColor.parseColor("#0E7490"),
                     AndroidColor.WHITE
                 )
+                setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
+                    override fun onMarkerDrag(marker: Marker) { pinnedPoint = marker.position }
+                    override fun onMarkerDragEnd(marker: Marker) {
+                        pinnedPoint = marker.position
+                        pinMoved = editingSavedSpotId != null
+                    }
+                    override fun onMarkerDragStart(marker: Marker) {}
+                })
             }
             map.overlays.add(activeMarker)
             map.invalidate()
@@ -277,7 +307,11 @@ fun MapScreen(
                 MapView(ctx).apply {
                     setTileSource(if (isSatelliteMode) EsriSatelliteTileSource else TileSourceFactory.MAPNIK)
                     setMultiTouchControls(true)
-                    controller.setZoom(11.0)
+                    isTilesScaledToDpi = true
+                    minZoomLevel = 3.0
+                    maxZoomLevel = 19.0
+                    setBuiltInZoomControls(false)
+                    controller.setZoom(11.5)
                     controller.setCenter(pinnedPoint)
 
                     // Add free Esri Reference Labels overlay for cities, towns & coastal localities
@@ -293,14 +327,18 @@ fun MapScreen(
                     val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
                         override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
                             pinnedPoint = p
-                            pinnedName = ""
-                            refreshMarkers(this@apply, p, "", state.savedSpots)
+                            // If a saved spot is active, allow instant repositioning via "Move Pin Here"!
+                            pinMoved = editingSavedSpotId != null
+                            if (editingSavedSpotId == null) pinnedName = ""
+                            refreshMarkers(this@apply, p, pinnedName, state.savedSpots)
                             return true
                         }
 
                         override fun longPressHelper(p: GeoPoint): Boolean {
                             pinnedPoint = p
                             pinnedName = ""
+                            editingSavedSpotId = null
+                            pinMoved = false
                             showSaveDialog = true
                             refreshMarkers(this@apply, p, "", state.savedSpots)
                             return true
@@ -348,18 +386,17 @@ fun MapScreen(
             }
         }
 
-        // Top Search Bar + Beach Quick Chips + Wind Color Legend
+        // Top Search Bar + Beach Quick Chips + Wind Color Legend (clears floating top header pill!)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp)
+                .statusBarsPadding()
+                .padding(start = 12.dp, end = 12.dp, top = 68.dp)
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = OceanCard.copy(alpha = 0.96f)),
-                shape = RoundedCornerShape(16.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.5.dp, TealGlow, RoundedCornerShape(16.dp))
+                    .glassPanel(cornerRadius = 24.dp, alpha = 0.86f, elevation = 8.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -489,13 +526,13 @@ fun MapScreen(
             }
         }
 
-        // Right-side Map Controls
+        // Right-side Map Controls (above bottom glass pin card & floating dock)
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 14.dp, bottom = 166.dp)
+                .padding(end = 14.dp, bottom = 238.dp)
         ) {
             SmallFloatingActionButton(
                 onClick = { showWindFlow = !showWindFlow },
@@ -527,76 +564,89 @@ fun MapScreen(
             ) { Icon(Icons.Default.MyLocation, contentDescription = "My Location") }
         }
 
-        // Bottom Pin Card (Save + Share + Check Tides)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = OceanCard),
-            shape = RoundedCornerShape(20.dp),
+        // Bottom Frosted Glass Pin Card (sits cleanly above Floating Glass Bottom Dock!)
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(12.dp)
-                .border(1.5.dp, OceanBorder, RoundedCornerShape(20.dp))
+                .padding(start = 12.dp, end = 12.dp, bottom = 84.dp)
+                .glassPanel(cornerRadius = 28.dp, alpha = 0.88f, elevation = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            pinnedName.ifBlank { "Tap or long-press map to pin a beach" },
-                            color = OceanDeep,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            String.format(
-                                Locale.US,
-                                "%.4f, %.4f  •  %s • %d saved",
-                                pinnedPoint.latitude,
-                                pinnedPoint.longitude,
-                                if (isSatelliteMode) "Satellite + Labels" else "Street Map",
-                                state.savedSpots.size
-                            ),
-                            color = TextMuted,
-                            fontSize = 11.sp
-                        )
-                    }
-                    IconButton(onClick = {
-                        shareFishingSpot(
-                            context,
-                            FishingSpot(
-                                id = "share",
-                                name = pinnedName.ifBlank { "Pinned Fishing Spot" },
-                                latitude = pinnedPoint.latitude,
-                                longitude = pinnedPoint.longitude
-                            )
-                        )
-                    }) {
-                        Icon(Icons.Default.Share, contentDescription = "Share Pin", tint = TealGlow)
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        pinnedName.ifBlank { "Tap or hold-drag pin right onto the beach" },
+                        color = OceanDeep,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        String.format(
+                            Locale.US,
+                            "%.4f, %.4f • %s • %d saved",
+                            pinnedPoint.latitude,
+                            pinnedPoint.longitude,
+                            if (isSatelliteMode) "Satellite" else "Street",
+                            state.savedSpots.size
+                        ),
+                        color = TextMuted,
+                        fontSize = 11.sp
+                    )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = { showSaveDialog = true },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp), tint = TealGlow)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save Pin", color = TealGlow, fontWeight = FontWeight.Bold)
-                    }
+                IconButton(onClick = {
+                    shareFishingSpot(
+                        context,
+                        FishingSpot(
+                            id = "share",
+                            name = pinnedName.ifBlank { "Pinned Fishing Spot" },
+                            latitude = pinnedPoint.latitude,
+                            longitude = pinnedPoint.longitude
+                        )
+                    )
+                }) {
+                    Icon(Icons.Default.Share, contentDescription = "Share Pin", tint = TealGlow)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (pinMoved && editingSavedSpotId != null) {
                     Button(
                         onClick = {
-                            onPreviewCoordinates(pinnedPoint.latitude, pinnedPoint.longitude, pinnedName.ifBlank { null })
-                            onNavigateToOverview()
+                            editingSavedSpotId?.let { id ->
+                                onUpdateSpotLocation(id, pinnedPoint.latitude, pinnedPoint.longitude)
+                            }
+                            pinMoved = false
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = TealGlow, contentColor = Color.White),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1.25f)
+                        colors = ButtonDefaults.buttonColors(containerColor = MoonGold, contentColor = Color.White),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1.15f)
                     ) {
-                        Icon(Icons.Default.Waves, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Check Tides", fontWeight = FontWeight.Bold)
+                        Text("Move Pin Here", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
+                } else {
+                    OutlinedButton(
+                        onClick = { showSaveDialog = true },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp), tint = TealGlow)
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("Save Pin", color = TealGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Button(
+                    onClick = {
+                        onPreviewCoordinates(pinnedPoint.latitude, pinnedPoint.longitude, pinnedName.ifBlank { null })
+                        onNavigateToOverview()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = OceanDeep, contentColor = Color.White),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.weight(1.15f)
+                ) {
+                    Icon(Icons.Default.Waves, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("Check Tides", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

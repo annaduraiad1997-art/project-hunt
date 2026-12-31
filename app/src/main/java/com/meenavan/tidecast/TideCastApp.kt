@@ -31,6 +31,15 @@ class TideCastApp : Application() {
             val tileCache = File(basePath, "tiles")
             if (!tileCache.exists()) tileCache.mkdirs()
             osmConfig.osmdroidTileCache = tileCache
+            // Boost parallel tile loading & cache size for snappy Satellite zooming!
+            osmConfig.tileDownloadThreads = 6
+            osmConfig.tileFileSystemThreads = 4
+            osmConfig.tileDownloadMaxQueueSize = 60
+            osmConfig.tileFileSystemMaxQueueSize = 60
+            osmConfig.cacheMapTileCount = 40
+            osmConfig.tileFileSystemCacheMaxBytes = 250L * 1024L * 1024L
+            osmConfig.tileFileSystemCacheTrimBytes = 200L * 1024L * 1024L
+            osmConfig.expirationOverrideDuration = 1000L * 60L * 60L * 24L * 14L // 14-day cache
         }
     }
 }

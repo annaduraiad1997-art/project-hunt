@@ -46,7 +46,7 @@ jobs:
       - name: Publish Direct Download Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: Find Fish v1.0.2 (Android APK)
-          body: "Major update: Fixed Moon Calendar crash, outdoor sunlight-readable White/Navy/Gold/Blue/Red theme, English-only clean header with GPS Pin & Beach Search (Pondicherry–Cuddalore + Nominatim), Esri satellite place labels, 4-color wind speed arrows & legend, interactive draggable 24h tide cursor, 7-day tide schedule, Best Time for Surf & Bait fishing, fish caught notes & spot sharing, Reel & Line setup notes, Basic Knots video folder, ambient ocean wave sound toggle, and full JSON Backup Export/Import."
+          tag_name: v1.0.3
+          name: Find Fish v1.0.3 (Android APK)
+          body: "Find Fish v1.0.3: New #2 Surf Angler & GT icon, Apple Glassmorphism + Matte UI, floating glass bottom bubble dock (Tides • Map • Moon), floating rounded side drawer, swipe left/right on High & Low Tides to change days, Android Home Screen Widget (Daily High Tide & Surf weightage %), swipe-to-hide daily High Tide notification alert, draggable beach pins (Kalapet & shoreline fix), and 3x faster Satellite map caching/zooming."
           files: FindFish.apk

@@ -14,6 +14,8 @@ import com.meenavan.tidecast.data.SpotCategory
 import com.meenavan.tidecast.data.SpotForecastResult
 import com.meenavan.tidecast.data.SpotsRepository
 import com.meenavan.tidecast.domain.FishingScoreEngine
+import com.meenavan.tidecast.notifications.DailyTideNotifier
+import com.meenavan.tidecast.widget.FindFishWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +41,7 @@ data class MainUiState(
     val gearItems: List<GearItem> = emptyList(),
     val reelSetups: List<ReelLineSetup> = emptyList(),
     val oceanSoundEnabled: Boolean = true,
+    val dailyAlertEnabled: Boolean = true,
     val lastCrashTrace: String? = null
 )
 
@@ -58,6 +61,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val gear = repo.loadGearItems()
         val setups = repo.loadReelSetups()
         val soundOn = repo.loadOceanSoundEnabled()
+        val alertOn = repo.loadDailyAlertEnabled()
         val crash = repo.readAndClearLastCrash()
 
         _uiState.update {
@@ -68,8 +72,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 gearItems = gear,
                 reelSetups = setups,
                 oceanSoundEnabled = soundOn,
+                dailyAlertEnabled = alertOn,
                 lastCrashTrace = crash
             )
+        }
+        if (alertOn) {
+            DailyTideNotifier.scheduleDailyMorningAlert(application, true)
         }
         loadForecast(initialSpot)
     }
@@ -160,8 +168,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 savedSpots = updated,
                 selectedSpot = nextSelected,
-                statusBanner = tr(it.language, "மீன் குறிப்புகள் சேமிக்கப்பட்டது!", "Saved fish notes updated!")
+                statusBanner = "Saved fish notes updated!"
             )
+        }
+    }
+
+    fun updateSpotLocation(spotId: String, latitude: Double, longitude: Double) {
+        val updated = _uiState.value.savedSpots.map { spot ->
+            if (spot.id == spotId) spot.copy(latitude = latitude, longitude = longitude) else spot
+        }
+        repo.saveSpots(updated)
+        val nextSelected = updated.find { it.id == spotId } ?: _uiState.value.selectedSpot
+        _uiState.update {
+            it.copy(
+                savedSpots = updated,
+                selectedSpot = nextSelected,
+                statusBanner = "Spot pin moved to exact beach position!"
+            )
+        }
+        if (nextSelected != null && nextSelected.id == spotId) {
+            loadForecast(nextSelected)
         }
     }
 
@@ -237,6 +263,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val next = !_uiState.value.oceanSoundEnabled
         repo.saveOceanSoundEnabled(next)
         _uiState.update { it.copy(oceanSoundEnabled = next) }
+    }
+
+    fun setDailyAlertEnabled(enabled: Boolean) {
+        repo.saveDailyAlertEnabled(enabled)
+        _uiState.update {
+            it.copy(
+                dailyAlertEnabled = enabled,
+                statusBanner = if (enabled) {
+                    "Daily High Tide alert ON (swipe away to hide)!"
+                } else {
+                    "Daily High Tide alert turned off."
+                }
+            )
+        }
+        val app = getApplication<Application>()
+        DailyTideNotifier.scheduleDailyMorningAlert(app, enabled)
+        if (enabled) {
+            DailyTideNotifier.showDailyHighTideNotification(app)
+        }
     }
 
     fun exportBackupJson(): String = repo.exportBackupJson()
@@ -371,6 +416,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         forecast = result,
                         selectedDate = nextDate,
                         errorMessage = null
+                    )
+                }
+                // Push fresh Today's High Tide & Surf Fishing weightage snapshot to the Home Screen Widget!
+                val todayDay = result.days.find { it.date == LocalDate.now() } ?: result.days.firstOrNull()
+                if (todayDay != null) {
+                    val highs = todayDay.tideEvents
+                        .filter { it.type == com.meenavan.tidecast.data.TideEventType.HIGH }
+                        .joinToString("  •  ") { ev ->
+                            val t = ev.time.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))
+                            String.format(java.util.Locale.US, "%s (%.2fm)", t, ev.heightMeters)
+                        }
+                        .ifBlank { "No high tide data" }
+                    val surfWin = FishingScoreEngine.computeStyleWindows(todayDay)
+                    FindFishWidgetProvider.saveSnapshot(
+                        context = getApplication(),
+                        spotName = spot.name,
+                        highTideSummary = "High Tide: $highs",
+                        surfWindow = "Best Surf: ${surfWin.surfTimeRange}",
+                        surfScore = surfWin.surfScore
                     )
                 }
             }.onFailure { err ->

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Phishing
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Share
@@ -46,6 +48,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,16 +74,13 @@ import com.meenavan.tidecast.ui.theme.GoldBright
 import com.meenavan.tidecast.ui.theme.HeaderOnDark
 import com.meenavan.tidecast.ui.theme.HeaderOnDarkMuted
 import com.meenavan.tidecast.ui.theme.MoonGold
-import com.meenavan.tidecast.ui.theme.OceanAbyss
 import com.meenavan.tidecast.ui.theme.OceanBorder
-import com.meenavan.tidecast.ui.theme.OceanCard
-import com.meenavan.tidecast.ui.theme.OceanCardElevated
+import com.meenavan.tidecast.ui.theme.OceanCardStrong
 import com.meenavan.tidecast.ui.theme.OceanDeep
 import com.meenavan.tidecast.ui.theme.TealGlow
 import com.meenavan.tidecast.ui.theme.TextMuted
 import com.meenavan.tidecast.ui.theme.TextPrimary
 import com.meenavan.tidecast.ui.theme.TextSecondary
-import com.meenavan.tidecast.ui.tr
 import java.util.Locale
 
 fun shareFishingSpot(context: Context, spot: FishingSpot) {
@@ -106,34 +107,45 @@ fun SideDrawerContent(
     spots: List<FishingSpot>,
     selectedSpotId: String?,
     activeTabIndex: Int,
-    lang: AppLanguage,
+    dailyAlertEnabled: Boolean,
+    @Suppress("UNUSED_PARAMETER") lang: AppLanguage,
     onClose: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onSelectSpot: (FishingSpot) -> Unit,
     onLocateOnMap: (FishingSpot) -> Unit,
     onUpdateSpotNotes: (String, String, String) -> Unit,
     onDeleteSpot: (String) -> Unit,
+    onToggleDailyAlert: (Boolean) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
     val context = LocalContext.current
     var editingSpot by remember { mutableStateOf<FishingSpot?>(null) }
 
+    // Floating Apple Glass Bubble Drawer (detached rounded panel, never glued flat to screen edge!)
     ModalDrawerSheet(
-        drawerContainerColor = OceanAbyss,
-        drawerContentColor = TextPrimary,
+        drawerContainerColor = Color.Transparent,
+        drawerTonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxHeight()
             .fillMaxWidth(0.86f)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 6.dp)
     ) {
-        Column(modifier = Modifier.fillMaxHeight()) {
-            // Bold Deep Navy Header
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth()
+                .glassPanel(cornerRadius = 32.dp, alpha = 0.84f, elevation = 14.dp)
+                .padding(12.dp)
+        ) {
+            // Floating Matte-Navy Glass Header Bubble
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(OceanDeep)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .matteDarkGlass(cornerRadius = 24.dp, elevation = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -142,8 +154,9 @@ fun SideDrawerContent(
                         .size(38.dp)
                         .clip(CircleShape)
                         .background(GoldBright.copy(alpha = 0.22f))
+                        .border(1.dp, GoldBright.copy(alpha = 0.55f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Place, contentDescription = null, tint = GoldBright)
+                    Icon(Icons.Default.Place, contentDescription = null, tint = GoldBright, modifier = Modifier.size(20.dp))
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -154,189 +167,198 @@ fun SideDrawerContent(
                         fontSize = 18.sp
                     )
                     Text(
-                        tr(lang, "${spots.size} சேமித்த இடங்கள்", "${spots.size} saved spots"),
+                        "${spots.size} saved beach points",
                         color = HeaderOnDarkMuted,
                         fontSize = 11.sp
                     )
                 }
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "Close Menu", tint = HeaderOnDark)
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Close Menu", tint = HeaderOnDark, modifier = Modifier.size(18.dp))
                 }
             }
 
-            Column(
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Floating Bubble Navigation Pills (Map & Moon live in bottom floating glass dock!)
+            DrawerBubbleNavItem(Icons.Default.Waves, "Tide Details", activeTabIndex == 0) { onSelectTab(0) }
+            DrawerBubbleNavItem(Icons.Default.Phishing, "Best Time (Surf & Bait)", activeTabIndex == 5) { onSelectTab(5) }
+            DrawerBubbleNavItem(Icons.Default.Air, "Wind & Waves", activeTabIndex == 2) { onSelectTab(2) }
+            DrawerBubbleNavItem(Icons.Default.Checklist, "Gear, Reels & Knots", activeTabIndex == 4) { onSelectTab(4) }
+
+            // Daily High Tide Alert toggle pill (swipe-to-dismiss notification)
+            Row(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .glassPanel(cornerRadius = 22.dp, alpha = 0.72f, elevation = 2.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Navigation menu items
-                DrawerNavItem(Icons.Default.Waves, tr(lang, "டைடு விவரங்கள்", "Tide Details"), activeTabIndex == 0) { onSelectTab(0) }
-                DrawerNavItem(Icons.Default.Phishing, tr(lang, "சிறந்த நேரம் (Surf & Bait)", "Best Time (Surf & Bait)"), activeTabIndex == 5) { onSelectTab(5) }
-                DrawerNavItem(Icons.Default.Map, tr(lang, "சாட்டிலைட் மேப் & காற்று", "Satellite Map & Wind"), activeTabIndex == 1) { onSelectTab(1) }
-                DrawerNavItem(Icons.Default.Air, tr(lang, "காற்று & அலை நிலை", "Wind & Waves"), activeTabIndex == 2) { onSelectTab(2) }
-                DrawerNavItem(Icons.Default.CalendarMonth, tr(lang, "சந்திர காலண்டர்", "Moon Calendar"), activeTabIndex == 3) { onSelectTab(3) }
-                DrawerNavItem(Icons.Default.Checklist, tr(lang, "மீன்பிடி கியர்", "Fishing Gear Checklist"), activeTabIndex == 4) { onSelectTab(4) }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = OceanBorder)
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = MoonGold, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        tr(lang, "சேமித்த ஃபிஷிங் பாயிண்ட்ஸ்", "Saved Fishing Points"),
-                        color = TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MoonGold, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Daily High Tide Alert", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Swipe notification to hide", color = TextMuted, fontSize = 10.sp)
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Switch(
+                    checked = dailyAlertEnabled,
+                    onCheckedChange = onToggleDailyAlert,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = TealGlow
+                    )
+                )
+            }
 
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(spots, key = { it.id }) { spot ->
-                        val isSelected = spot.id == selectedSpotId
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) OceanCardElevated else OceanCard)
-                                .border(
-                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) TealGlow else OceanBorder,
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .clickable { onSelectSpot(spot) }
-                                .padding(10.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(spot.category.emoji, fontSize = 18.sp)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        if (lang == AppLanguage.TAMIL) spot.nameTa else spot.name,
-                                        color = if (isSelected) TealGlow else TextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        "${spot.region.ifBlank { tr(lang, spot.category.labelTa, spot.category.labelEn) }} • " +
-                                            String.format(Locale.US, "%.3f, %.3f", spot.latitude, spot.longitude),
-                                        color = TextMuted,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                                if (isSelected) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TealGlow, modifier = Modifier.size(18.dp))
-                                }
-                            }
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = OceanBorder.copy(alpha = 0.5f))
+            Spacer(modifier = Modifier.height(10.dp))
 
-                            if (spot.fishCaught.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Icon(Icons.Default.Bookmark, contentDescription = null, tint = MoonGold, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "Saved Fishing Points",
+                    color = OceanDeep,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                items(spots, key = { it.id }) { spot ->
+                    val isSelected = spot.id == selectedSpotId
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassPanel(
+                                cornerRadius = 22.dp,
+                                alpha = if (isSelected) 0.90f else 0.66f,
+                                elevation = if (isSelected) 6.dp else 2.dp,
+                                tint = if (isSelected) Color(0xFFE5F2FA) else Color.White
+                            )
+                            .clickable { onSelectSpot(spot) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(spot.category.emoji, fontSize = 18.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "🐟 " + spot.fishCaught,
-                                    color = MoonGold,
-                                    fontSize = 11.sp,
+                                    spot.name,
+                                    color = if (isSelected) TealGlow else TextPrimary,
                                     fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                            }
-
-                            if (spot.notes.isNotBlank()) {
                                 Text(
-                                    spot.notes,
-                                    color = TextSecondary,
-                                    fontSize = 11.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    "${spot.region.ifBlank { spot.category.labelEn }} • " +
+                                        String.format(Locale.US, "%.3f, %.3f", spot.latitude, spot.longitude),
+                                    color = TextMuted,
+                                    fontSize = 10.sp
                                 )
                             }
+                            if (isSelected) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TealGlow, modifier = Modifier.size(18.dp))
+                            }
+                        }
 
+                        if (spot.fishCaught.isNotBlank()) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically
+                            Text(
+                                "🐟 ${spot.fishCaught}",
+                                color = MoonGold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (spot.notes.isNotBlank()) {
+                            Text(
+                                spot.notes,
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(TealGlow.copy(alpha = 0.14f))
+                                    .clickable { onLocateOnMap(spot) }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Text(
-                                    tr(lang, "மேப்", "Map"),
-                                    color = TealGlow,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onLocateOnMap(spot) }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                                )
-                                IconButton(
-                                    onClick = { editingSpot = spot },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(Icons.Default.EditNote, contentDescription = "Fish Notes", tint = MoonGold, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(
-                                    onClick = { shareFishingSpot(context, spot) },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(Icons.Default.Share, contentDescription = "Share Spot", tint = TealGlow, modifier = Modifier.size(17.dp))
-                                }
-                                if (spots.size > 1) {
-                                    IconButton(
-                                        onClick = { onDeleteSpot(spot.id) },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = CoralWarn, modifier = Modifier.size(17.dp))
-                                    }
+                                Text("Map", color = TealGlow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            IconButton(onClick = { editingSpot = spot }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.EditNote, contentDescription = "Fish Notes", tint = MoonGold, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = { shareFishingSpot(context, spot) }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.Share, contentDescription = "Share Spot", tint = TealGlow, modifier = Modifier.size(17.dp))
+                            }
+                            if (spots.size > 1) {
+                                IconButton(onClick = { onDeleteSpot(spot.id) }, modifier = Modifier.size(30.dp)) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = CoralWarn, modifier = Modifier.size(17.dp))
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(color = OceanBorder)
-                Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-                // Export / Import Backup controls (move ALL data to another phone!)
+            // Floating Glass Export / Import Backup Bubbles
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .matteDarkGlass(cornerRadius = 20.dp, elevation = 4.dp)
+                        .clickable { onExportBackup() }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(OceanDeep)
-                            .clickable { onExportBackup() }
-                            .padding(vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.CloudUpload, contentDescription = null, tint = GoldBright, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Export", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(OceanCard)
-                            .border(1.dp, TealGlow, RoundedCornerShape(10.dp))
-                            .clickable { onImportBackup() }
-                            .padding(vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = TealGlow, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Import", color = TealGlow, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Icon(Icons.Default.CloudUpload, contentDescription = null, tint = GoldBright, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Export", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .glassPanel(cornerRadius = 20.dp, alpha = 0.85f, elevation = 3.dp)
+                        .clickable { onImportBackup() }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CloudDownload, contentDescription = null, tint = TealGlow, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Import", color = TealGlow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -347,12 +369,13 @@ fun SideDrawerContent(
         var notesInput by remember(target.id) { mutableStateOf(target.notes) }
 
         AlertDialog(
-            containerColor = OceanCard,
+            containerColor = OceanCardStrong,
+            shape = RoundedCornerShape(28.dp),
             onDismissRequest = { editingSpot = null },
             title = {
                 Text(
-                    tr(lang, "மீன் குறிப்புகள் • ${target.nameTa}", "Fish Notes • ${target.name}"),
-                    color = TextPrimary,
+                    "Fish Notes • ${target.name}",
+                    color = OceanDeep,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -362,10 +385,10 @@ fun SideDrawerContent(
                     OutlinedTextField(
                         value = fishInput,
                         onValueChange = { fishInput = it },
-                        label = { Text(tr(lang, "பிடித்த மீன் வகைகள்", "Fish Caught (species)"), color = TextSecondary) },
+                        label = { Text("Fish Caught (species)", color = TextSecondary) },
                         placeholder = { Text("e.g. Seer, Pomfret, GT, Squid", color = TextMuted, fontSize = 12.sp) },
-                        singleLine = false,
                         maxLines = 2,
+                        shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
@@ -377,9 +400,10 @@ fun SideDrawerContent(
                     OutlinedTextField(
                         value = notesInput,
                         onValueChange = { notesInput = it },
-                        label = { Text(tr(lang, "குறிப்பு / இரை", "Bait & Spot Notes"), color = TextSecondary) },
+                        label = { Text("Bait & Spot Notes", color = TextSecondary) },
                         placeholder = { Text("e.g. Best at high tide dawn", color = TextMuted, fontSize = 12.sp) },
                         maxLines = 3,
+                        shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,
@@ -396,14 +420,15 @@ fun SideDrawerContent(
                         onUpdateSpotNotes(target.id, fishInput, notesInput)
                         editingSpot = null
                     },
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = TealGlow, contentColor = Color.White)
                 ) {
-                    Text(tr(lang, "சேமி", "Save Notes"), fontWeight = FontWeight.Bold)
+                    Text("Save Notes", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingSpot = null }) {
-                    Text(tr(lang, "ரத்து", "Cancel"), color = TextSecondary)
+                    Text("Cancel", color = TextSecondary)
                 }
             }
         )
@@ -411,7 +436,7 @@ fun SideDrawerContent(
 }
 
 @Composable
-private fun DrawerNavItem(
+private fun DrawerBubbleNavItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,
@@ -420,18 +445,22 @@ private fun DrawerNavItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.5.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) TealGlow else OceanCard)
-            .border(1.dp, if (selected) TealGlow else OceanBorder.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(vertical = 3.dp)
+            .then(
+                if (selected) {
+                    Modifier.matteDarkGlass(cornerRadius = 22.dp, elevation = 5.dp)
+                } else {
+                    Modifier.glassPanel(cornerRadius = 22.dp, alpha = 0.60f, elevation = 2.dp)
+                }
+            )
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             icon,
             contentDescription = null,
-            tint = if (selected) Color.White else TealGlow,
+            tint = if (selected) GoldBright else TealGlow,
             modifier = Modifier.size(19.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))

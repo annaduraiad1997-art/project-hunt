@@ -5,29 +5,35 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Outdoor Sunlight-Readable Palette: Crisp White Cards + Deep Ocean Navy Header + Blue, Gold & Red
-val OceanAbyss = Color(0xFFF0F6FA)        // Bright mist-white main screen background
-val OceanDeep = Color(0xFF0B3553)         // Deep marine navy top bar / side drawer header
-val OceanCard = Color(0xFFFFFFFF)         // Pure white cards for maximum sunlight clarity
-val OceanCardElevated = Color(0xFFE0F2FE) // Selected ice-blue highlight card
-val OceanBorder = Color(0xFFBDD4E3)       // Crisp ocean-slate card borders
+// Apple Liquid Glass + Matte Finish Outdoor Palette (Sunlight-Readable!)
+val OceanAbyss = Color(0xFFE6EEF4)        // Soft matte pearl-mist base
+val OceanSkyTop = Color(0xFFD5E6F2)       // Matte glacial sky top tint
+val OceanSkyMid = Color(0xFFEDF4F8)       // Soft frosted mist middle
+val OceanSkyBottom = Color(0xFFE3ECF2)    // Matte coastal fog bottom
 
-val TealGlow = Color(0xFF0284C7)          // Bold Ocean Blue (primary accent)
-val CyanBright = Color(0xFF1D4ED8)        // Rich Royal Blue (wind / secondary accent)
-val Seafoam = Color(0xFF059669)           // Vivid Emerald Green (High activity / Safe / High tide)
-val MoonGold = Color(0xFFD97706)          // Rich Outdoor Gold (Moon / Solunar / Highlights)
-val CoralWarn = Color(0xFFDC2626)         // Bold Signal Red (Low tide / Caution / Heavy wind)
-val AmberMid = Color(0xFFD97706)          // Warm Amber-Gold (Moderate / Normal)
+val OceanDeep = Color(0xFF1A364B)         // Matte deep marine navy (refined, not harsh black)
+val OceanCard = Color(0xB8FFFFFF)         // Translucent frosted glass white (72% opacity)
+val OceanCardStrong = Color(0xD9FFFFFF)   // Stronger frosted glass for key overlays (85%)
+val OceanCardElevated = Color(0xCCE0EFF9) // Frosted ice-blue glass tint
+val OceanBorder = Color(0x99B6CDD9)       // Soft matte glass border
+val GlassHighlight = Color(0xEEFFFFFF)    // Specular Apple glass top-edge highlight
 
-val TextPrimary = Color(0xFF0B2235)       // Deep navy-black ink for crisp outdoor reading
-val TextSecondary = Color(0xFF33536B)     // Slate navy secondary text
-val TextMuted = Color(0xFF5D7A90)         // Subtle muted label text
+val TealGlow = Color(0xFF0E7490)          // Matte ocean teal-blue (primary accent)
+val CyanBright = Color(0xFF2563A8)        // Matte cobalt blue (secondary / wind)
+val Seafoam = Color(0xFF1B8A6B)           // Matte sea-sage green (High / Safe / High tide)
+val MoonGold = Color(0xFFC48A28)          // Matte brushed gold (Moon / Solunar / Accents)
+val CoralWarn = Color(0xFFC8464E)         // Matte coral-crimson (Low tide / Alert)
+val AmberMid = Color(0xFFCB8624)          // Matte warm amber (Moderate)
 
-val HeaderOnDark = Color(0xFFFFFFFF)
-val HeaderOnDarkMuted = Color(0xFFBAE6FD)
-val GoldBright = Color(0xFFFBBF24)        // Bright gold for dark navy surfaces / moon disc
+val TextPrimary = Color(0xFF112A3E)       // Deep matte navy ink
+val TextSecondary = Color(0xFF3E5B70)     // Muted slate text
+val TextMuted = Color(0xFF688396)         // Soft matte label text
 
-private val SunlightColorScheme = lightColorScheme(
+val HeaderOnDark = Color(0xFFF6FAFD)
+val HeaderOnDarkMuted = Color(0xFFC6DEEE)
+val GoldBright = Color(0xFFEAB348)        // Soft matte luminous gold on navy
+
+private val GlassMatteColorScheme = lightColorScheme(
     primary = TealGlow,
     onPrimary = Color.White,
     secondary = CyanBright,
@@ -36,7 +42,7 @@ private val SunlightColorScheme = lightColorScheme(
     onTertiary = Color.White,
     background = OceanAbyss,
     onBackground = TextPrimary,
-    surface = OceanCard,
+    surface = OceanCardStrong,
     onSurface = TextPrimary,
     surfaceVariant = OceanCardElevated,
     onSurfaceVariant = TextSecondary,
@@ -47,7 +53,7 @@ private val SunlightColorScheme = lightColorScheme(
 @Composable
 fun TideCastTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = SunlightColorScheme,
+        colorScheme = GlassMatteColorScheme,
         content = content
     )
 }

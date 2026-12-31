@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".TideCastApp"
@@ -25,6 +26,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Glassmorphic Android Home Screen Widget (Daily High Tide & Surf Weightage) -->
+        <receiver
+            android:name=".widget.FindFishWidgetProvider"
+            android:exported="true"
+            android:label="Find Fish Tide &amp; Surf">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/find_fish_widget_info" />
+        </receiver>
+
+        <!-- Daily swipe-to-dismiss High Tide notification receiver -->
+        <receiver
+            android:name=".notifications.DailyTideNotificationReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>

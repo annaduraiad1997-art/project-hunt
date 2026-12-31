@@ -110,7 +110,7 @@ fun MoonCalendarScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 106.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Month Header + Crash-safe Fixed-Height Calendar Grid

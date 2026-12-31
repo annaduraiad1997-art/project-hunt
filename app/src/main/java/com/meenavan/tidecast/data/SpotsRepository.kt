@@ -9,117 +9,117 @@ object DefaultSpots {
         FishingSpot(
             id = "pondy_rock_beach",
             name = "Rock Beach, Pondicherry",
-            nameTa = "ராக் பீச், பாண்டிச்சேரி",
+            nameTa = "Rock Beach, Pondicherry",
             latitude = 11.9338,
-            longitude = 79.8355,
+            longitude = 79.8364,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "pondy_serenity_beach",
             name = "Serenity Beach",
-            nameTa = "செரினிட்டி பீச்",
-            latitude = 11.9722,
-            longitude = 79.8453,
+            nameTa = "Serenity Beach",
+            latitude = 11.9712,
+            longitude = 79.8442,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "kalapet_beach",
             name = "Kalapet Beach, Pondicherry",
-            nameTa = "காலாப்பேட் பீச், பாண்டிச்சேரி",
-            latitude = 12.0320,
-            longitude = 79.8595,
+            nameTa = "Kalapet Beach, Pondicherry",
+            latitude = 12.0279,
+            longitude = 79.8669,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "auroville_beach",
             name = "Auroville Beach",
-            nameTa = "ஆரோவில் பீச்",
-            latitude = 11.9885,
-            longitude = 79.8520,
+            nameTa = "Auroville Beach",
+            latitude = 11.9862,
+            longitude = 79.8507,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "kottakuppam_coast",
             name = "Kottakuppam Coast",
-            nameTa = "கோட்டக்குப்பம் கடற்கரை",
-            latitude = 11.9765,
-            longitude = 79.8470,
+            nameTa = "Kottakuppam Coast",
+            latitude = 11.9762,
+            longitude = 79.8468,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "pondy_harbour",
             name = "Pondicherry Harbour",
-            nameTa = "பாண்டிச்சேரி துறைமுகம்",
-            latitude = 11.9065,
-            longitude = 79.8260,
+            nameTa = "Pondicherry Harbour",
+            latitude = 11.9062,
+            longitude = 79.8315,
             region = "Pondicherry",
             category = SpotCategory.HARBOUR
         ),
         FishingSpot(
             id = "veerampattinam_beach",
             name = "Veerampattinam Beach",
-            nameTa = "வீராம்பட்டினம் கடற்கரை",
+            nameTa = "Veerampattinam Beach",
             latitude = 11.8980,
-            longitude = 79.8280,
+            longitude = 79.8312,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "paradise_beach",
             name = "Paradise Beach (Chunnambar)",
-            nameTa = "பாரடைஸ் பீச் (சுண்ணாம்பாறு)",
-            latitude = 11.8740,
-            longitude = 79.8210,
+            nameTa = "Paradise Beach (Chunnambar)",
+            latitude = 11.8742,
+            longitude = 79.8240,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "nallavadu_coast",
             name = "Nallavadu / Poornankuppam",
-            nameTa = "நல்லவாடு / பூர்ணாங்குப்பம்",
-            latitude = 11.8550,
-            longitude = 79.8180,
+            nameTa = "Nallavadu / Poornankuppam",
+            latitude = 11.8555,
+            longitude = 79.8195,
             region = "Pondicherry",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "moorthikuppam_coast",
             name = "Moorthikuppam / Pannithittu",
-            nameTa = "மூர்த்திகுப்பம் / பன்னித்திட்டு",
-            latitude = 11.8320,
-            longitude = 79.8140,
+            nameTa = "Moorthikuppam / Pannithittu",
+            latitude = 11.8322,
+            longitude = 79.8152,
             region = "Pondicherry–Cuddalore",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "silver_beach_cuddalore",
             name = "Silver Beach, Cuddalore",
-            nameTa = "சில்வர் பீச், கடலூர்",
-            latitude = 11.7450,
-            longitude = 79.7860,
+            nameTa = "Silver Beach, Cuddalore",
+            latitude = 11.7354,
+            longitude = 79.7868,
             region = "Cuddalore",
             category = SpotCategory.BEACH
         ),
         FishingSpot(
             id = "cuddalore_harbour",
             name = "Cuddalore Harbour",
-            nameTa = "கடலூர் துறைமுகம்",
+            nameTa = "Cuddalore Harbour",
             latitude = 11.7160,
-            longitude = 79.7798,
+            longitude = 79.7815,
             region = "Cuddalore",
             category = SpotCategory.HARBOUR
         ),
         FishingSpot(
             id = "sothikuppam_coast",
             name = "Sothikuppam Coast",
-            nameTa = "சோத்திக்குப்பம் கடற்கரை",
+            nameTa = "Sothikuppam Coast",
             latitude = 11.6780,
-            longitude = 79.7680,
+            longitude = 79.7705,
             region = "Cuddalore",
             category = SpotCategory.BEACH
         )
@@ -196,8 +196,29 @@ class SpotsRepository(context: Context) {
         }
         return runCatching {
             val list = json.decodeFromString<List<FishingSpot>>(raw)
-            list.ifEmpty { DefaultSpots.presetSpots }
+            if (list.isEmpty()) return DefaultSpots.presetSpots
+            // Auto-update shoreline preset coordinates (e.g., Kalapet Beach) without losing user notes or custom pins
+            val presetMap = DefaultSpots.presetSpots.associateBy { it.id }
+            list.map { spot ->
+                val updated = presetMap[spot.id]
+                if (updated != null && !prefs.getBoolean("shoreline_fixed_v3", false)) {
+                    spot.copy(latitude = updated.latitude, longitude = updated.longitude)
+                } else spot
+            }.also {
+                if (!prefs.getBoolean("shoreline_fixed_v3", false)) {
+                    prefs.edit().putBoolean("shoreline_fixed_v3", true).apply()
+                    saveSpots(it)
+                }
+            }
         }.getOrElse { DefaultSpots.presetSpots }
+    }
+
+    fun loadDailyAlertEnabled(): Boolean {
+        return prefs.getBoolean(KEY_DAILY_ALERT, true)
+    }
+
+    fun saveDailyAlertEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DAILY_ALERT, enabled).apply()
     }
 
     fun saveSpots(spots: List<FishingSpot>) {
@@ -272,6 +293,7 @@ class SpotsRepository(context: Context) {
         private const val KEY_GEAR_ITEMS = "gear_items_json"
         private const val KEY_REEL_SETUPS = "reel_setups_json"
         private const val KEY_OCEAN_SOUND = "ocean_sound_enabled"
+        private const val KEY_DAILY_ALERT = "daily_high_tide_alert_enabled"
     }
 }
 
