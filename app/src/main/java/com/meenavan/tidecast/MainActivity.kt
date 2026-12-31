@@ -95,6 +95,7 @@ import com.meenavan.tidecast.ui.components.GlassBackdrop
 import com.meenavan.tidecast.ui.components.SavedSpotsSheet
 import com.meenavan.tidecast.ui.components.SideDrawerContent
 import com.meenavan.tidecast.ui.components.glassPanel
+import com.meenavan.tidecast.ui.components.macGlassDock
 import com.meenavan.tidecast.ui.components.matteDarkGlass
 import com.meenavan.tidecast.ui.screens.BestTimeScreen
 import com.meenavan.tidecast.ui.screens.GearScreen
